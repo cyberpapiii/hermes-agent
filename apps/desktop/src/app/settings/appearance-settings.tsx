@@ -12,6 +12,7 @@ import { Check, Download, Loader2, Palette, Trash2 } from '@/lib/icons'
 import { selectableCardClass } from '@/lib/selectable-card'
 import { normalize } from '@/lib/text'
 import { cn } from '@/lib/utils'
+import { $backgroundStyle, setBackgroundStyle } from '@/store/background-style'
 import { $embedAllowed, $embedMode, clearEmbedAllowed, type EmbedMode, setEmbedMode } from '@/store/embed-consent'
 import { $activeGatewayProfile, $profiles, normalizeProfileKey } from '@/store/profile'
 import { $toolViewMode, setToolViewMode } from '@/store/tool-view'
@@ -249,6 +250,7 @@ export function AppearanceSettings() {
   const embedAllowed = useStore($embedAllowed)
   const translucency = useStore($translucency)
   const installs = useStore($marketplaceInstalls)
+  const backgroundStyle = useStore($backgroundStyle)
   const profiles = useStore($profiles)
   const activeProfileKey = normalizeProfileKey(useStore($activeGatewayProfile))
   const a = t.settings.appearance
@@ -294,6 +296,11 @@ export function AppearanceSettings() {
   const uiScaleOptions = UI_SCALE_PRESETS.map(preset => ({ id: preset, label: `${preset}%` }))
 
   const matchedScalePreset = matchUiScalePreset(zoomPercent)
+
+  const backgroundOptions = [
+    { id: 'textured', label: a.backgroundTextured },
+    { id: 'solid', label: a.backgroundSolid }
+  ] as const
 
   return (
     <SettingsContent>
@@ -449,6 +456,21 @@ export function AppearanceSettings() {
             }
             description={a.translucencyDesc}
             title={a.translucencyTitle}
+          />
+
+          <ListRow
+            action={
+              <SegmentedControl
+                onChange={id => {
+                  triggerHaptic('selection')
+                  setBackgroundStyle(id)
+                }}
+                options={backgroundOptions}
+                value={backgroundStyle}
+              />
+            }
+            description={a.backgroundDesc}
+            title={a.backgroundTitle}
           />
 
           <ListRow

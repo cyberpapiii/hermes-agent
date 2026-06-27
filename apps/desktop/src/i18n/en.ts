@@ -387,6 +387,10 @@ export const en: Translations = {
         `Scales text and controls across the whole app. Cmd/Ctrl with +, - and 0 also works. Current: ${percent}%.`,
       translucencyTitle: 'Window Translucency',
       translucencyDesc: 'See your desktop through the whole window. macOS and Windows only.',
+      backgroundTitle: 'Background',
+      backgroundDesc: 'Choose whether the chat surface uses the faint textured image layer or a flat theme color.',
+      backgroundTextured: 'Textured',
+      backgroundSolid: 'Solid',
       embedsTitle: 'Inline Embeds',
       embedsDesc:
         'Rich previews load from third-party sites (YouTube, X, …). Ask shows a placeholder until you allow each one; Always loads them automatically; Off keeps plain links.',

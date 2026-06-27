@@ -307,6 +307,10 @@ export interface Translations {
       uiScaleDesc: (percent: number) => string
       translucencyTitle: string
       translucencyDesc: string
+      backgroundTitle: string
+      backgroundDesc: string
+      backgroundTextured: string
+      backgroundSolid: string
       embedsTitle: string
       embedsDesc: string
       embedsAsk: string

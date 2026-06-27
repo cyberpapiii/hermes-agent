@@ -183,6 +183,104 @@ function failedOnlyMessage(): ThreadMessage {
   } as ThreadMessage
 }
 
+function completedPatchMessage(): ThreadMessage {
+  return {
+    id: 'assistant-patch-only',
+    role: 'assistant',
+    content: [
+      {
+        type: 'tool-call',
+        toolCallId: 'patch-1',
+        toolName: 'patch',
+        args: { path: '/tmp/example.ts' },
+        argsText: JSON.stringify({ path: '/tmp/example.ts' }),
+        result: {
+          inline_diff: [
+            '--- a/example.ts',
+            '+++ b/example.ts',
+            '@@ -1 +1 @@',
+            '-const value = 1',
+            '+const value = 2'
+          ].join('\n')
+        }
+      }
+    ],
+    status: { type: 'complete', reason: 'stop' },
+    createdAt,
+    metadata: {
+      unstable_state: null,
+      unstable_annotations: [],
+      unstable_data: [],
+      steps: [],
+      custom: {}
+    }
+  } as ThreadMessage
+}
+
+function completedWorkAndFinalMessage(): ThreadMessage {
+  return {
+    id: 'assistant-work-and-final',
+    role: 'assistant',
+    content: [
+      { type: 'text', text: 'Run tests.' },
+      {
+        type: 'tool-call',
+        toolCallId: 'term-work',
+        toolName: 'terminal',
+        args: { command: 'pytest -q' },
+        argsText: JSON.stringify({ command: 'pytest -q' }),
+        result: { stdout: '1 passed' }
+      },
+      { type: 'text', text: 'Done.\n\nEverything passed.' }
+    ],
+    status: { type: 'complete', reason: 'stop' },
+    createdAt,
+    metadata: {
+      unstable_state: null,
+      unstable_annotations: [],
+      unstable_data: [],
+      steps: [],
+      custom: {}
+    }
+  } as ThreadMessage
+}
+
+function completedEmbeddedWorkingUpdatesMessage(): ThreadMessage {
+  return {
+    id: 'assistant-embedded-working-updates',
+    role: 'assistant',
+    content: [
+      {
+        type: 'tool-call',
+        toolCallId: 'read-work',
+        toolName: 'read_file',
+        args: { path: '/tmp/example.ts' },
+        argsText: JSON.stringify({ path: '/tmp/example.ts' }),
+        result: { content: 'const value = 1' }
+      },
+      {
+        type: 'text',
+        text: [
+          'Working update 1: I am reading the sandbox files.',
+          'Working update 2: I am running the harmless verification.',
+          'Done.',
+          '',
+          'Created the sandbox files and verified them.'
+        ].join('\n')
+      }
+    ],
+    status: { type: 'complete', reason: 'stop' },
+    createdAt,
+    metadata: {
+      unstable_state: null,
+      unstable_annotations: [],
+      unstable_data: [],
+      steps: [],
+      custom: {}
+    }
+  } as ThreadMessage
+}
+
 function GroupHarness({ message }: { message: ThreadMessage }) {
   const runtime = useExternalStoreRuntime<ThreadMessage>({
     messages: [message],
@@ -240,14 +338,36 @@ describe('flat tool list approval surfacing', () => {
   it('lets completed tool rows be dismissed', async () => {
     const { container } = render(<GroupHarness message={completedOnlyMessage()} />)
 
+    fireEvent.click(await screen.findByRole('button', { name: /worked/i }))
+
     const dismiss = await screen.findByLabelText('Dismiss')
 
-    expect(container.querySelectorAll('[data-slot="tool-block"]').length).toBeGreaterThan(1)
+    expect(container.querySelectorAll('[data-slot="tool-block"]').length).toBeGreaterThan(0)
 
     fireEvent.click(dismiss)
 
     await waitFor(() => {
       expect(screen.queryByLabelText('Dismiss')).toBeNull()
+    })
+  })
+
+  it('keeps completed inline diffs collapsed until the user opens them', async () => {
+    const { container } = render(<GroupHarness message={completedPatchMessage()} />)
+
+    expect(screen.getByRole('button', { name: /worked/i }).getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelector('[data-slot="file-diff-panel"]')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /worked/i }))
+
+    const patchRow = await screen.findByRole('button', { name: /example\.ts/i })
+
+    expect(patchRow.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelector('[data-slot="file-diff-panel"]')).toBeNull()
+
+    fireEvent.click(patchRow)
+
+    await waitFor(() => {
+      expect(container.querySelector('[data-slot="file-diff-panel"]')).not.toBeNull()
     })
   })
 
@@ -258,6 +378,7 @@ describe('flat tool list approval surfacing', () => {
     // and rendering the same message fresh.
     const first = render(<GroupHarness message={completedOnlyMessage()} />)
 
+    fireEvent.click(await screen.findByRole('button', { name: /worked/i }))
     fireEvent.click(await screen.findByLabelText('Dismiss'))
 
     await waitFor(() => {
@@ -269,7 +390,7 @@ describe('flat tool list approval surfacing', () => {
     const { container } = render(<GroupHarness message={completedOnlyMessage()} />)
 
     await waitFor(() => {
-      expect(container.querySelectorAll('[data-slot="tool-block"]').length).toBeGreaterThan(0)
+      expect(container.querySelector('[data-slot="aui_completed-work-disclosure"]')).not.toBeNull()
     })
 
     expect(screen.queryByLabelText('Dismiss')).toBeNull()
@@ -277,6 +398,8 @@ describe('flat tool list approval surfacing', () => {
 
   it('lets failed tool rows be dismissed', async () => {
     render(<GroupHarness message={failedOnlyMessage()} />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /worked/i }))
 
     const dismiss = await screen.findByLabelText('Dismiss')
 
@@ -295,5 +418,40 @@ describe('flat tool list approval surfacing', () => {
     })
 
     expect(screen.queryByLabelText('Dismiss')).toBeNull()
+  })
+
+  it('collapses completed work prose and tools while leaving the final answer visible', async () => {
+    const { container } = render(<GroupHarness message={completedWorkAndFinalMessage()} />)
+
+    const worked = await screen.findByRole('button', { name: /worked/i })
+
+    expect(worked.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText('Run tests.')).toBeNull()
+    expect(container.querySelectorAll('[data-slot="tool-block"]').length).toBe(0)
+    expect(screen.getByText(/Everything passed/)).not.toBeNull()
+
+    fireEvent.click(worked)
+
+    await waitFor(() => {
+      expect(screen.getByText('Run tests.')).not.toBeNull()
+      expect(container.querySelectorAll('[data-slot="tool-block"]').length).toBeGreaterThan(0)
+    })
+  })
+
+  it('moves embedded working update lines from the final text into completed work', async () => {
+    render(<GroupHarness message={completedEmbeddedWorkingUpdatesMessage()} />)
+
+    const worked = await screen.findByRole('button', { name: /worked/i })
+
+    expect(worked.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText(/Working update 1/)).toBeNull()
+    expect(screen.getByText(/Created the sandbox files/)).not.toBeNull()
+
+    fireEvent.click(worked)
+
+    await waitFor(() => {
+      expect(screen.getByText(/Working update 1/)).not.toBeNull()
+      expect(screen.getByText(/Working update 2/)).not.toBeNull()
+    })
   })
 })

@@ -293,6 +293,10 @@ export const ja = defineLocale({
         `アプリ全体の文字と UI を拡大縮小します。Cmd/Ctrl と +、-、0 でも変更できます。現在: ${percent}%`,
       translucencyTitle: 'ウィンドウの透過',
       translucencyDesc: 'ウィンドウ全体を透過させてデスクトップを表示します。macOS と Windows のみ。',
+      backgroundTitle: '背景',
+      backgroundDesc: 'チャット面に薄いテクスチャ画像を重ねるか、テーマの単色だけにするかを選びます。',
+      backgroundTextured: 'テクスチャ',
+      backgroundSolid: '単色',
       embedsTitle: 'インライン埋め込み',
       embedsDesc:
         'リッチプレビューは第三者サイト（YouTube、X など）から読み込まれます。確認は許可するまでプレースホルダーを表示し、常には自動で読み込み、オフはリンクのままにします。',

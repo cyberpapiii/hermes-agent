@@ -44,6 +44,10 @@ class TestResizeObserver {
 }
 
 vi.stubGlobal('ResizeObserver', TestResizeObserver)
+vi.stubGlobal('CSS', {
+  ...(globalThis.CSS ?? {}),
+  escape: (value: string) => String(value).replace(/[^a-zA-Z0-9_-]/g, match => `\\${match}`)
+})
 vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
   window.setTimeout(() => callback(performance.now()), 0)
 )
