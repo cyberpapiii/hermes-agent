@@ -423,8 +423,15 @@ const BOOT_FAKE_STEP_MS = (() => {
 
   return Math.max(120, raw)
 })()
-
-const APP_NAME = process.env.HERMES_DESKTOP_APP_NAME || 'Hermes'
+const DEV_APP_NAME = !IS_PACKAGED ? String(process.env.HERMES_DESKTOP_DEV_APP_NAME || '').trim() : ''
+const DEV_APP_ICON_PATH =
+  !IS_PACKAGED && process.env.HERMES_DESKTOP_DEV_DOCK_ICON
+    ? path.resolve(process.env.HERMES_DESKTOP_DEV_DOCK_ICON)
+    : ''
+const APP_NAME = DEV_APP_NAME || process.env.HERMES_DESKTOP_APP_NAME || 'Hermes'
+if (DEV_APP_NAME) {
+  app.setName(DEV_APP_NAME)
+}
 const TITLEBAR_HEIGHT = 34
 const MACOS_TRAFFIC_LIGHTS_HEIGHT = 14
 
@@ -438,10 +445,11 @@ const WINDOW_BUTTON_POSITION = {
 // It's only the pre-layout fallback — the renderer measures the exact overlay
 // width live via the Window Controls Overlay API.
 const APP_ICON_PATHS = [
+  DEV_APP_ICON_PATH,
   path.join(APP_ROOT, 'public', 'apple-touch-icon.png'),
   path.join(APP_ROOT, 'dist', 'apple-touch-icon.png'),
   path.join(unpackedPathFor(APP_ROOT), 'dist', 'apple-touch-icon.png')
-]
+].filter(Boolean)
 
 let rendererTitleBarTheme = null
 const terminalSessions = new Map()

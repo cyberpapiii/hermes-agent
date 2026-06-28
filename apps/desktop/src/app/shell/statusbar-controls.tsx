@@ -61,29 +61,31 @@ export function StatusbarControls({ className, leftItems = [], items = [], ...pr
   return (
     <footer
       className={cn(
-        'flex h-5 shrink-0 items-stretch justify-between gap-2 border-t border-(--ui-stroke-tertiary) bg-(--ui-sidebar-surface-background) px-1 py-0 text-(--ui-text-tertiary) [-webkit-app-region:no-drag]',
+        'flex h-5 shrink-0 bg-background py-0 text-(--ui-text-tertiary) [-webkit-app-region:no-drag]',
         className
       )}
       data-slot="statusbar"
       {...props}
     >
-      {/* `overflow-x-clip` (not `overflow-x-auto`) so a wide status item — for
+      <div className="mx-auto flex h-full w-[min(var(--composer-width),calc(100%-2rem))] max-w-full items-stretch justify-between gap-2 overflow-hidden">
+        {/* `overflow-x-clip` (not `overflow-x-auto`) so a wide status item — for
           example "Connecting…" on a fresh/untitled session — can't paint a
           horizontal scrollbar across the bottom of the window. Items already
           `truncate` their labels, so clipping is the right behavior. */}
-      <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-clip">
-        {leftItems
-          .filter(item => !item.hidden)
-          .map(item => (
-            <StatusbarItemView item={item} key={`left:${item.id}`} navigate={navigate} />
-          ))}
-      </div>
-      <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-clip">
-        {items
-          .filter(item => !item.hidden)
-          .map(item => (
-            <StatusbarItemView item={item} key={`right:${item.id}`} navigate={navigate} />
-          ))}
+        <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-clip">
+          {leftItems
+            .filter(item => !item.hidden)
+            .map(item => (
+              <StatusbarItemView item={item} key={`left:${item.id}`} navigate={navigate} />
+            ))}
+        </div>
+        <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-clip">
+          {items
+            .filter(item => !item.hidden)
+            .map(item => (
+              <StatusbarItemView item={item} key={`right:${item.id}`} navigate={navigate} />
+            ))}
+        </div>
       </div>
     </footer>
   )
