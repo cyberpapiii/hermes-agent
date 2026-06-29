@@ -19,11 +19,11 @@ const ROW_CLASS =
   'relative flex w-full min-w-0 max-w-full cursor-pointer select-none overflow-hidden rounded-[var(--overlay-control-radius)] px-2 py-1.5 text-left outline-hidden transition-colors duration-100 ease-out hover:bg-[color-mix(in_srgb,var(--dt-card)_86%,var(--dt-muted))] hover:transition-none'
 const ROW_HOVER_CLASS = 'bg-[color-mix(in_srgb,var(--dt-card)_86%,var(--dt-muted))]'
 
-// Surface (border-color/bg/shadow/blur) comes from the shared
-// `[data-slot='thread-timeline-popover']` rule in styles.css, so it's 1:1 with
-// the dropdown/select/dialog menus. We only own layout + the border/radius here.
+// Surface treatment comes from `[data-slot='thread-timeline-popover']` in
+// styles.css. Keep this class to layout only so the popover does not stack a
+// component border/shadow on top of the shared surface ring.
 const POPOVER_SHELL =
-  'dt-portal-scrollbar absolute right-full top-1/2 z-50 max-h-[min(22rem,calc(100vh-8rem))] w-80 max-w-[min(20rem,calc(100vw-2rem))] -translate-y-1/2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--overlay-surface-radius)] border border-transparent p-1 text-popover-foreground shadow-[var(--shadow-surface-soft)] transition-[opacity,transform] duration-100 ease-out group-hover/timeline:transition-none'
+  'dt-portal-scrollbar absolute right-full top-1/2 z-50 max-h-[min(22rem,calc(100vh-8rem))] w-80 max-w-[min(20rem,calc(100vw-2rem))] -translate-y-1/2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--overlay-surface-radius)] p-1 text-popover-foreground transition-[opacity,transform] duration-100 ease-out group-hover/timeline:transition-none'
 
 function userPromptText(content: unknown): string {
   if (typeof content === 'string') {
