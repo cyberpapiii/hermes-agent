@@ -134,6 +134,10 @@
   --message-panel-fill: color-mix(in srgb, var(--dt-card) 34%, transparent);
   --message-code-outline: color-mix(in srgb, var(--ui-text-primary) 2.5%, transparent);
   --message-code-fill: color-mix(in srgb, var(--dt-background) 96%, var(--dt-foreground) 4%);
+  --scrollbar-thumb: color-mix(in srgb, var(--dt-foreground) 16%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--dt-foreground) 30%, transparent);
+  --scrollbar-portal-thumb: color-mix(in srgb, var(--dt-foreground) 18%, transparent);
+  --scrollbar-portal-thumb-hover: color-mix(in srgb, var(--dt-foreground) 32%, transparent);
   --shadow-surface-soft:
     0 0 0 1px var(--surface-soft-outline),
     0 0.0625rem 0.125rem color-mix(in srgb, #fff 6%, transparent) inset,
@@ -787,11 +791,18 @@ button {
 
 [data-slot='dropdown-menu-content'],
 [data-slot='select-content'],
-[data-slot='dialog-content'],
+[data-slot='dialog-content'] {
+  border-color: transparent;
+  background: var(--overlay-surface);
+  box-shadow: var(--shadow-surface-soft);
+  backdrop-filter: blur(0.75rem) saturate(1.08);
+  -webkit-backdrop-filter: blur(0.75rem) saturate(1.08);
+}
+
 [data-slot='thread-timeline-popover'] {
-  border-color: var(--ui-stroke-secondary);
-  background: color-mix(in srgb, var(--ui-bg-elevated) 96%, transparent);
-  box-shadow: var(--shadow-md);
+  border-color: transparent;
+  background: var(--overlay-surface);
+  box-shadow: var(--shadow-surface-soft);
   backdrop-filter: blur(0.75rem) saturate(1.08);
   -webkit-backdrop-filter: blur(0.75rem) saturate(1.08);
 }
@@ -891,7 +902,7 @@ text-* variant utilities. */ .btn-arc {
   .scrollbar-dt,
   .scrollbar-dt * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--dt-midground) 18%, transparent) transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
 
   .scrollbar-dt::-webkit-scrollbar,
@@ -909,7 +920,7 @@ text-* variant utilities. */ .btn-arc {
 
   .scrollbar-dt::-webkit-scrollbar-thumb,
   .scrollbar-dt *::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--dt-midground) 18%, transparent);
+    background: var(--scrollbar-thumb);
     border-radius: 9999rem;
     border: 0.125rem solid transparent;
     background-clip: padding-box;
@@ -917,7 +928,7 @@ text-* variant utilities. */ .btn-arc {
 
   .scrollbar-dt::-webkit-scrollbar-thumb:hover,
   .scrollbar-dt *::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--dt-midground) 40%, transparent);
+    background: var(--scrollbar-thumb-hover);
     background-clip: padding-box;
   }
 
@@ -932,7 +943,7 @@ text-* variant utilities. */ .btn-arc {
      container so its (and only its) internal scrollbar is themed. */
   .dt-portal-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--dt-midground) 28%, transparent) transparent;
+    scrollbar-color: var(--scrollbar-portal-thumb) transparent;
   }
 
   .dt-portal-scrollbar::-webkit-scrollbar {
@@ -946,14 +957,14 @@ text-* variant utilities. */ .btn-arc {
   }
 
   .dt-portal-scrollbar::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--dt-midground) 28%, transparent);
+    background: var(--scrollbar-portal-thumb);
     border-radius: 9999rem;
     border: 0.0625rem solid transparent;
     background-clip: padding-box;
   }
 
   .dt-portal-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in srgb, var(--dt-midground) 50%, transparent);
+    background: var(--scrollbar-portal-thumb-hover);
     background-clip: padding-box;
   }
 

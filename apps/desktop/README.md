@@ -62,6 +62,7 @@ Want to hack on the app itself? Install workspace deps from the repo root once, 
 npm install          # from repo root — links apps/desktop, web, apps/shared
 cd apps/desktop
 npm run dev          # Vite renderer + Electron, which boots the Python backend
+npm run dev:local    # side-by-side with installed Hermes; stable dev settings profile
 ```
 
 Point the app at a specific source checkout, or sandbox it away from your real config:
@@ -73,6 +74,10 @@ HERMES_DESKTOP_HERMES_ROOT=/path/to/clone npm run dev
 HERMES_HOME=/tmp/throwaway npm run dev
 npm run dev:fake-boot   # exercise the startup overlay with deterministic delays
 ```
+
+`dev:local` keeps Electron's local UI state in `~/.hermes/dev-desktop-user-data`
+so theme, window, and pinned UI preferences survive dev restarts while avoiding
+the installed app's single-instance lock.
 
 ### Building installers
 

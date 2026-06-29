@@ -16,13 +16,14 @@ const VIEWPORT = '[data-slot="aui_thread-viewport"]'
 const HOVER_CLOSE_MS = 140
 
 const ROW_CLASS =
-  'row-hover relative flex w-full min-w-0 max-w-full select-none overflow-hidden rounded-md px-2 py-1 text-left outline-hidden'
+  'relative flex w-full min-w-0 max-w-full cursor-pointer select-none overflow-hidden rounded-[var(--overlay-control-radius)] px-2 py-1.5 text-left outline-hidden transition-colors duration-100 ease-out hover:bg-[color-mix(in_srgb,var(--dt-card)_86%,var(--dt-muted))] hover:transition-none'
+const ROW_HOVER_CLASS = 'bg-[color-mix(in_srgb,var(--dt-card)_86%,var(--dt-muted))]'
 
 // Surface (border-color/bg/shadow/blur) comes from the shared
 // `[data-slot='thread-timeline-popover']` rule in styles.css, so it's 1:1 with
 // the dropdown/select/dialog menus. We only own layout + the border/radius here.
 const POPOVER_SHELL =
-  'absolute right-full top-1/2 z-50 max-h-[min(22rem,calc(100vh-8rem))] w-80 max-w-[min(20rem,calc(100vw-2rem))] -translate-y-1/2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg border p-1 text-popover-foreground transition-[opacity,transform] duration-100 ease-out group-hover/timeline:transition-none'
+  'dt-portal-scrollbar absolute right-full top-1/2 z-50 max-h-[min(22rem,calc(100vh-8rem))] w-80 max-w-[min(20rem,calc(100vw-2rem))] -translate-y-1/2 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--overlay-surface-radius)] border border-transparent p-1 text-popover-foreground shadow-[var(--shadow-surface-soft)] transition-[opacity,transform] duration-100 ease-out group-hover/timeline:transition-none'
 
 function userPromptText(content: unknown): string {
   if (typeof content === 'string') {
@@ -156,7 +157,7 @@ export const ThreadTimeline: FC = () => {
     }
 
     const row = rowRefs.current[index]
-    row?.classList.toggle('bg-(--ui-row-hover-background)', on)
+    row?.classList.toggle(ROW_HOVER_CLASS, on)
 
     if (on) {
       row?.scrollIntoView({ block: 'nearest' })
@@ -269,7 +270,10 @@ const TimelinePopover: FC<{
     {entries.map((entry, index) => (
       <button
         aria-label={entry.preview}
-        className={cn(ROW_CLASS, index === activeIndex && 'bg-(--ui-row-active-background) text-foreground')}
+        className={cn(
+          ROW_CLASS,
+          index === activeIndex && 'bg-[color-mix(in_srgb,var(--dt-card)_82%,var(--dt-muted))] text-foreground'
+        )}
         key={entry.id}
         onClick={() => onJump(entry.id)}
         ref={listRef(rowRefs, index)}
@@ -302,7 +306,9 @@ const TimelineTicks: FC<{
         <span
           className={cn(
             'block h-px w-3 transition-opacity duration-100 ease-out',
-            index === activeIndex ? 'bg-(--theme-primary)' : 'dither text-(--ui-text-quaternary) opacity-70'
+            index === activeIndex
+              ? 'bg-[color-mix(in_srgb,var(--dt-foreground)_62%,transparent)] opacity-90'
+              : 'dither text-(--ui-text-quaternary) opacity-55'
           )}
           ref={listRef(tickRefs, index)}
         />
