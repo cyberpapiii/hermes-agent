@@ -196,7 +196,7 @@ function CronJobSidebarRow({
 
   return (
     <div>
-      <div className="group/cron relative grid min-h-[1.625rem] grid-cols-[minmax(0,1fr)_auto] items-center rounded-md hover:bg-(--chrome-action-hover)">
+      <div className="group/cron relative grid min-h-[1.625rem] grid-cols-[minmax(0,1fr)_auto] items-center rounded-[var(--overlay-control-radius)] hover:bg-(--chrome-action-hover)">
         {/* Lead with the dot in the same w-3.5 cell + pl-2 the session rows use
             so the cron dots line up with the sessions above; the caret sits next
             to the label (matching the other sidebar disclosures) and the whole
@@ -239,7 +239,7 @@ function CronJobSidebarRow({
             <Tip label={c.triggerNow}>
               <button
                 aria-label={c.triggerNow}
-                className="grid size-5 place-items-center rounded-sm text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground"
+                className="grid size-5 place-items-center rounded-[var(--overlay-control-radius)] text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground"
                 onClick={onTrigger}
                 type="button"
               >
@@ -249,7 +249,7 @@ function CronJobSidebarRow({
             <Tip label={c.manage}>
               <button
                 aria-label={c.manage}
-                className="grid size-5 place-items-center rounded-sm text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground"
+                className="grid size-5 place-items-center rounded-[var(--overlay-control-radius)] text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground"
                 onClick={onManage}
                 type="button"
               >
@@ -313,7 +313,7 @@ function CronJobSidebarRuns({ jobId, onOpenRun }: { jobId: string; onOpenRun: (s
           {runs.map(run => (
             <button
               className={cn(
-                'truncate rounded-md px-1.5 py-0.5 text-left text-[0.6875rem] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                'truncate rounded-[var(--overlay-control-radius)] px-1.5 py-0.5 text-left text-[0.6875rem] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
                 run.id === selectedSessionId
                   ? 'bg-(--ui-row-active-background) text-foreground'
                   : 'text-(--ui-text-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground'

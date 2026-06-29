@@ -12,7 +12,7 @@ function CodeCard({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'min-w-0 max-w-full overflow-hidden rounded-[0.625rem] border border-border text-[length:var(--conversation-tool-font-size)] text-muted-foreground',
+        'min-w-0 max-w-full overflow-hidden rounded-[var(--message-panel-radius)] border-0 bg-(--message-code-fill) text-[length:var(--conversation-tool-font-size)] text-muted-foreground shadow-[var(--shadow-message-code-panel)]',
         className
       )}
       data-slot="code-card"
@@ -24,7 +24,7 @@ function CodeCard({ className, ...props }: React.ComponentProps<'div'>) {
 function CodeCardHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
-      className={cn('flex items-center justify-between gap-2 border-b border-border px-2 py-1.5', className)}
+      className={cn('flex items-center justify-between gap-2 border-b border-(--message-panel-divider) px-2 py-1.5', className)}
       data-slot="code-card-header"
       {...props}
     />
@@ -66,7 +66,7 @@ function CodeCardBody({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'font-mono text-[0.7rem] leading-relaxed text-foreground/90 [&_pre]:m-0 [&_pre]:overflow-x-auto [&_pre]:bg-transparent! [&_pre]:px-2 [&_pre]:py-1.5 [&_pre]:font-mono [&_pre]:leading-relaxed',
+        'min-w-0 p-1 font-mono text-[0.7rem] leading-relaxed text-foreground/90 [&_pre]:m-0 [&_pre]:overflow-x-auto [&_pre]:rounded-[calc(var(--message-panel-radius)-0.25rem)] [&_pre]:bg-transparent! [&_pre]:px-2.5 [&_pre]:py-2 [&_pre]:font-mono [&_pre]:leading-relaxed',
         className
       )}
       data-slot="code-card-body"

@@ -383,7 +383,7 @@ export function useStatusbarItems({
         variant: 'text'
       },
       {
-        className: cn('px-1', yoloActive && 'bg-(--chrome-action-hover)'),
+        className: 'px-1',
         hidden: !showYoloToggle,
         icon: yoloActive ? (
           <ZapFilled className="size-3.5 shrink-0" />

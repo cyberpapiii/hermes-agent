@@ -109,6 +109,55 @@
   /* Hairline border paired with --shadow-nous on borderless overlays.
      currentColor resolves per-element, so it adapts to text color/theme. */
   --stroke-nous: color-mix(in srgb, currentColor 3%, transparent);
+  --titlebar-divider: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
+  --overlay-surface-radius: 0.75rem;
+  --overlay-control-radius: 0.5rem;
+  --overlay-divider: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
+  --overlay-surface: color-mix(in srgb, var(--ui-bg-elevated) 96%, transparent);
+  --overlay-surface-soft: color-mix(in srgb, var(--ui-bg-elevated) 92%, transparent);
+  --statusbar-height: 2rem;
+  --statusbar-item-height: 1.25rem;
+  --statusbar-item-gap: 0.25rem;
+  --statusbar-text: color-mix(in srgb, var(--ui-text-tertiary) 62%, transparent);
+  --statusbar-detail-text: color-mix(in srgb, var(--ui-text-tertiary) 52%, transparent);
+  --statusbar-hover-text: color-mix(in srgb, var(--ui-text-secondary) 82%, transparent);
+  --statusbar-hover-bg: color-mix(in srgb, var(--chrome-action-hover) 54%, transparent);
+  --surface-soft-outline: color-mix(in srgb, var(--ui-text-primary) 6%, transparent);
+  --surface-soft-outline-strong: color-mix(in srgb, var(--ui-text-primary) 11%, transparent);
+  --composer-surface-outline: color-mix(in srgb, var(--ui-text-primary) 2.5%, transparent);
+  --composer-surface-outline-strong: color-mix(in srgb, var(--ui-text-primary) 4%, transparent);
+  --composer-divider: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
+  --message-surface-outline: color-mix(in srgb, var(--ui-text-primary) 4.5%, transparent);
+  --message-surface-outline-strong: color-mix(in srgb, var(--ui-text-primary) 7%, transparent);
+  --message-panel-outline: color-mix(in srgb, var(--ui-text-primary) 4%, transparent);
+  --message-panel-divider: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
+  --message-panel-fill: color-mix(in srgb, var(--dt-card) 34%, transparent);
+  --message-code-outline: color-mix(in srgb, var(--ui-text-primary) 2.5%, transparent);
+  --message-code-fill: color-mix(in srgb, var(--dt-background) 96%, var(--dt-foreground) 4%);
+  --shadow-surface-soft:
+    0 0 0 1px var(--surface-soft-outline),
+    0 0.0625rem 0.125rem color-mix(in srgb, #fff 6%, transparent) inset,
+    0 1rem 2.25rem -1.875rem color-mix(in srgb, #000 48%, transparent);
+  --shadow-surface-soft-strong:
+    0 0 0 1px var(--surface-soft-outline-strong),
+    0 0.0625rem 0.125rem color-mix(in srgb, #fff 6%, transparent) inset,
+    0 1rem 2.25rem -1.875rem color-mix(in srgb, #000 48%, transparent);
+  --shadow-composer-surface:
+    0 0 0 1px var(--composer-surface-outline),
+    0 0.875rem 1.75rem -1.625rem color-mix(in srgb, #000 12%, transparent);
+  --shadow-composer-surface-strong:
+    0 0 0 1px var(--composer-surface-outline-strong),
+    0 0.875rem 1.75rem -1.625rem color-mix(in srgb, #000 16%, transparent);
+  --shadow-message-surface:
+    0 0 0 1px var(--message-surface-outline),
+    0 0.875rem 1.875rem -1.75rem color-mix(in srgb, #000 42%, transparent);
+  --shadow-message-surface-strong:
+    0 0 0 1px var(--message-surface-outline-strong),
+    0 0.875rem 1.875rem -1.75rem color-mix(in srgb, #000 42%, transparent);
+  --shadow-message-panel:
+    0 0 0 1px var(--message-panel-outline);
+  --shadow-message-code-panel:
+    0 0 0 1px var(--message-code-outline);
   --shadow-lg:
     inset 0 0.0625rem 0 color-mix(in srgb, #fff 28%, transparent),
     0 0 0 0.0625rem color-mix(in srgb, var(--dt-foreground) 8%, transparent),
@@ -215,15 +264,21 @@
       var(--ui-accent) var(--theme-fill-quinary-accent-mix),
       color-mix(in srgb, var(--ui-base) 3%, transparent)
     );
-    --ui-row-hover-background: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-row-hover-accent-mix),
-      color-mix(in srgb, var(--ui-base) 3%, transparent)
+    --ui-row-hover-background: var(
+      --dt-row-hover-background,
+      color-mix(
+        in srgb,
+        var(--ui-accent) var(--theme-row-hover-accent-mix),
+        color-mix(in srgb, var(--ui-base) 3%, transparent)
+      )
     );
-    --ui-row-active-background: color-mix(
-      in srgb,
-      var(--ui-accent) var(--theme-row-active-accent-mix),
-      color-mix(in srgb, var(--ui-base) 5%, transparent)
+    --ui-row-active-background: var(
+      --dt-row-active-background,
+      color-mix(
+        in srgb,
+        var(--ui-accent) var(--theme-row-active-accent-mix),
+        color-mix(in srgb, var(--ui-base) 5%, transparent)
+      )
     );
     --ui-control-hover-background: color-mix(
       in srgb,
@@ -329,13 +384,16 @@
 
     --radius: 0.75rem;
     --radius-scalar: 0.6;
+    --message-surface-radius: 0.875rem;
+    --message-panel-radius: 0.75rem;
+    --message-control-radius: 0.5rem;
 
     /* Space under last message vs overlay composer — driven by the measured composer height (see composer/index.tsx)
        plus the out-of-flow status stack's measured height (see status-stack/index.tsx) when one is showing. */
     --status-stack-measured-height: 0px;
     --thread-last-message-clearance: calc(var(--composer-measured-height) + var(--status-stack-measured-height) + 2rem);
 
-    --composer-shell-pad-block-end: 0.625rem;
+    --composer-shell-pad-block-end: 0.5rem;
     --message-text-indent: 0.75rem;
     --conversation-text-font-size: 0.8125rem;
     --conversation-tool-font-size: 0.6875rem;
@@ -358,20 +416,21 @@
        freely. */
     --paragraph-gap: 0.7rem;
     --sticky-human-top: 0.23rem;
+    --thread-content-gutter: 1.5rem;
     --file-tree-row-height: 1.375rem;
 
     --composer-width: 48.75rem;
-    --composer-control-size: 1.5rem;
-    --composer-control-primary-size: 1.625rem;
-    --composer-control-gap: 0.25rem;
-    --composer-row-gap: 0.25rem;
+    --composer-control-size: 1.75rem;
+    --composer-control-primary-size: 2rem;
+    --composer-control-gap: 0.3125rem;
+    --composer-row-gap: 0.4375rem;
     --composer-ring-strength: 1;
-    --composer-surface-pad-x: 0.5rem;
-    --composer-surface-pad-y: 0.3125rem;
-    --composer-input-min-height: 1.625rem;
+    --composer-surface-pad-x: 0.9375rem;
+    --composer-surface-pad-y: 0.6875rem;
+    --composer-input-min-height: 2.625rem;
     --composer-input-max-height: 9.375rem;
     --composer-input-inline-min-width: 8rem;
-    --composer-fallback-height: 2.75rem;
+    --composer-fallback-height: 5.5rem;
     --composer-measured-height: calc(0.5rem + var(--composer-shell-pad-block-end) + var(--composer-fallback-height));
     --composer-surface-measured-height: var(--composer-fallback-height);
     --thread-viewport-height: max(
@@ -384,8 +443,9 @@
 
     --sidebar-width: 14.8125rem;
     --chat-min-width: 28rem;
-    --titlebar-control-size: 1.25rem;
-    --titlebar-control-height: 1.375rem;
+    --titlebar-control-size: 1.375rem;
+    --titlebar-control-height: 1.5rem;
+    --titlebar-control-gap: 0.5rem;
     --sidebar-content-inline-padding: 1rem;
 
     --sidebar: var(--dt-sidebar-bg);
@@ -1026,8 +1086,8 @@ text-* variant utilities. */ .btn-arc {
 }
 
 [data-slot='aui_thread-content'] {
-  max-width: var(--composer-width);
-  padding-inline: 1.5rem;
+  max-width: calc(var(--composer-width) + (var(--thread-content-gutter) * 2));
+  padding-inline: var(--thread-content-gutter);
 }
 
 [data-slot='aui_intro'] {
@@ -1128,7 +1188,7 @@ text-* variant utilities. */ .btn-arc {
    composer is draggable. Inherits the root radius so it clips to the corners. */
 [data-slot='composer-drag-region'] {
   /* Hatch frame radius (tuned by hand). */
-  border-radius: 0.4rem;
+  border-radius: 0.7rem;
   opacity: 0;
   transition: opacity 150ms ease;
   background-image: repeating-linear-gradient(
@@ -1154,7 +1214,22 @@ text-* variant utilities. */ .btn-arc {
 }
 
 [data-slot='composer-surface'] {
-  border-color: var(--ui-stroke-secondary) !important;
+  border-width: 0 !important;
+  border-color: transparent !important;
+  box-shadow: var(--shadow-composer-surface);
+  transition:
+    box-shadow 150ms ease-out,
+    border-color 150ms ease-out;
+}
+
+[data-slot='composer-root']:focus-within [data-slot='composer-surface'] {
+  box-shadow: var(--shadow-composer-surface-strong);
+}
+
+.composer-fallback-surface {
+  border-width: 0 !important;
+  border-color: transparent !important;
+  box-shadow: var(--shadow-composer-surface);
 }
 
 [data-slot='composer-fade'] {
@@ -1170,6 +1245,51 @@ text-* variant utilities. */ .btn-arc {
   color: var(--ui-text-tertiary) !important;
 }
 
+[data-slot='aui_user-message-root'] .composer-human-message {
+  border: 0 !important;
+  border-radius: var(--message-surface-radius);
+  box-shadow: var(--shadow-message-surface);
+  transition:
+    background-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+
+[data-slot='aui_user-message-root'] .composer-human-message:hover,
+[data-slot='aui_user-message-root'] .composer-human-message:focus-visible {
+  box-shadow: var(--shadow-message-surface-strong);
+}
+
+[data-slot='aui_user-fence'],
+[data-slot='aui_assistant-message-content'] .aui-md [data-slot='code-card'],
+[data-slot='aui_assistant-message-content'] .aui-md .aui-md-table,
+[data-slot='aui_assistant-message-content'] .aui-md [data-slot='aui_markdown-alert'],
+[data-slot='clarify-inline'] {
+  border: 0 !important;
+  border-radius: var(--message-panel-radius) !important;
+  box-shadow: var(--shadow-message-panel);
+}
+
+[data-slot='aui_assistant-message-content'] .aui-md [data-slot='code-card'],
+[data-slot='aui_user-fence'] {
+  background: var(--message-code-fill);
+  box-shadow: var(--shadow-message-code-panel);
+}
+
+[data-slot='aui_assistant-message-content'] .aui-md .aui-md-table,
+[data-slot='aui_assistant-message-content'] .aui-md [data-slot='aui_markdown-alert'],
+[data-slot='clarify-inline'] {
+  background: var(--message-panel-fill);
+}
+
+[data-slot='aui_assistant-message-content'] .aui-md [data-slot='code-card-header'] {
+  border-bottom-color: var(--message-panel-divider) !important;
+}
+
+[data-slot='aui_user-inline-code'],
+[data-slot='aui_assistant-message-content'] .aui-md :where(:not(pre) > code) {
+  border-radius: calc(var(--message-control-radius) * 0.72);
+}
+
 /* ── Composer fill — ONE var painted by the surface AND anything docked to it
    (slash·@ popover, `?` help). State ladder sets the var; consumers just paint
    `background: var(--composer-fill)`, so every state matches by construction.
@@ -1183,11 +1303,17 @@ text-* variant utilities. */ .btn-arc {
 }
 
 [data-slot='composer-root'] {
-  --composer-fill: color-mix(in srgb, var(--dt-card) 72%, transparent);
+  --composer-fill: var(--dt-composer-fill, color-mix(in srgb, var(--dt-card) 72%, transparent));
+  --composer-status-fill: color-mix(in srgb, var(--composer-fill) 92%, #000 8%);
 }
 
 [data-slot='composer-root'][data-thread-scrolled-up] {
-  --composer-fill: color-mix(in srgb, var(--dt-card) 48%, transparent);
+  --composer-fill: var(--dt-composer-fill-scrolled, color-mix(in srgb, var(--dt-card) 48%, transparent));
+  --composer-status-fill: color-mix(in srgb, var(--composer-fill) 92%, #000 8%);
+}
+
+[data-slot='aui_user-message-root'] .composer-human-message {
+  background: var(--dt-user-bubble-direct, var(--dt-user-bubble));
 }
 
 /* Tool/thinking blocks now live at message-text alignment (no leading
@@ -1271,6 +1397,11 @@ text-* variant utilities. */ .btn-arc {
 
 [data-slot='aui_assistant-message-content'] .aui-md :where(.aui-shiki, .aui-shiki > pre) {
   margin: 0 !important;
+}
+
+[data-slot='aui_assistant-message-content'] .aui-md [data-slot='code-card'] :where(.aui-shiki, .aui-shiki pre, .aui-shiki code),
+[data-slot='aui_user-fence'] :where(code) {
+  background: transparent !important;
 }
 
 [data-slot='aui_assistant-message-content'] .aui-md .aui-md-table {

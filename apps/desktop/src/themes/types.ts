@@ -85,6 +85,20 @@ export interface DesktopTerminalPalette {
   brightWhite?: string
 }
 
+export interface DesktopThemeSemanticColors {
+  diffAdded?: string
+  diffRemoved?: string
+  skill?: string
+}
+
+export interface DesktopThemeSurfaceColors {
+  composer?: string
+  composerScrolled?: string
+  rowActive?: string
+  rowHover?: string
+  userBubble?: string
+}
+
 export interface DesktopTheme {
   name: string
   label: string
@@ -98,4 +112,8 @@ export interface DesktopTheme {
   terminal?: DesktopTerminalPalette
   /** Dark-variant terminal ANSI palette. Falls back to `terminal`. */
   darkTerminal?: DesktopTerminalPalette
+  /** Optional domain-specific accents that feed shared UI semantic tokens. */
+  semanticColors?: DesktopThemeSemanticColors
+  /** Optional exact surfaces for themes that need tighter visual matching. */
+  surfaceColors?: DesktopThemeSurfaceColors
 }

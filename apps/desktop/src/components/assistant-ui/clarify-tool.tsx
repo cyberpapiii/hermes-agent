@@ -53,7 +53,7 @@ const letterFor = (index: number): string => String.fromCharCode(65 + index)
 // Choice and "Other" rows share a layout; only color differs. Mirrors a tool
 // row's compact rhythm so the panel reads as part of the transcript.
 const OPTION_ROW_CLASS =
-  'flex w-full items-start gap-2 rounded-[0.25rem] px-1.5 py-1 text-left disabled:cursor-not-allowed disabled:opacity-50'
+  'flex w-full items-start gap-2 rounded-[var(--message-control-radius)] px-1.5 py-1 text-left disabled:cursor-not-allowed disabled:opacity-50'
 
 // Content-sizing freeform field (CSS `field-sizing` — same primitive as the
 // commit bar and search field): starts at one line, grows with what's typed,
@@ -62,11 +62,10 @@ const OPTION_ROW_CLASS =
 const FREEFORM_INPUT_CLASS =
   'field-sizing-content max-h-40 min-h-0 w-full resize-none bg-transparent p-0 leading-(--conversation-line-height) text-(--ui-text-primary) outline-none placeholder:text-(--ui-text-tertiary) disabled:opacity-50'
 
-// Quiet inline panel that matches the surrounding tool rows: a single hairline
-// border in the shared stroke token, a soft surface fill, and a faint primary
-// accent that signals "this one needs you" without the loud animated ring.
+// Quiet inline panel that matches surrounding transcript panels: a soft fill
+// and tokenized hairline shadow without adding another visible border.
 const CLARIFY_SHELL_CLASS =
-  'my-1.5 rounded-md border border-primary/20 bg-(--ui-chat-surface-background) text-[length:var(--conversation-text-font-size)] text-(--ui-text-primary)'
+  'my-1.5 rounded-[var(--message-panel-radius)] border-0 bg-(--message-panel-fill) text-[length:var(--conversation-text-font-size)] text-(--ui-text-primary) shadow-[var(--shadow-message-panel)]'
 
 function ClarifyShell({ children, className, ...props }: ComponentProps<'div'>) {
   return (

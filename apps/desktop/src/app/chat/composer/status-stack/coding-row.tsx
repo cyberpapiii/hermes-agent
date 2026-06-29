@@ -250,9 +250,9 @@ export const CodingStatusRow = memo(function CodingStatusRow({
   return (
     <>
       <StatusRow
-        // The base "where am I working" strip is part of the composer surface
-        // itself, so it inherits the composer's width and clipped top radius.
-        className="coding-status-bar min-h-7 rounded-t-[inherit] rounded-b-none border-b border-(--ui-stroke-tertiary) px-3.5 py-1.5 hover:bg-transparent"
+        // The base "where am I working" strip reads as a small card stacked
+        // inside the composer, not as a full-width section divided by a line.
+        className="coding-status-bar mx-2 mt-2 mb-1.5 min-h-8 rounded-[var(--message-panel-radius)] bg-(--composer-status-fill) px-3 py-1.5 shadow-[var(--shadow-message-code-panel)] hover:bg-(--composer-status-fill)"
         // Static branch glyph — never the loading spinner. This row only renders
         // once `status` exists, so a spinner here only ever fired on *refreshes*
         // of an already-loaded repo (window focus, turn settle), reading as an

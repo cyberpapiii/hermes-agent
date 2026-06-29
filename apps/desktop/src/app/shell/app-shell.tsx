@@ -96,7 +96,7 @@ export function AppShell({
   const measuredOverlayWidth = useWindowControlsOverlayWidth()
   const staticOverlayWidth = connection?.nativeOverlayWidth ?? 0
   const nativeOverlayWidth = measuredOverlayWidth ?? staticOverlayWidth
-  const titlebarToolsRight = nativeOverlayWidth > 0 ? `${nativeOverlayWidth}px` : '0.75rem'
+  const titlebarToolsRight = nativeOverlayWidth > 0 ? `${nativeOverlayWidth}px` : '1rem'
 
   // When the native window controls overlay our titlebar band — Windows and
   // WSLg both paint Electron's Window Controls Overlay and report
@@ -129,14 +129,14 @@ export function AppShell({
   // hardcoded in TitlebarControls. Pane-supplied tools (preview's group) render
   // in a separate cluster anchored further left.
   //
-  // Width math has to include the `gap-x-1` (0.25rem) between buttons:
-  // N buttons + (N - 1) inner gaps, plus one extra 0.25rem of breathing room
+  // Width math has to include the gap between buttons:
+  // N buttons + (N - 1) inner gaps, plus one extra gap of breathing room
   // between the pane-tool cluster and the system cluster so they don't sit
   // flush against each other. Modeled as N gaps (N - 1 inner + 1 trailing)
   // to keep the formula generic for any pane-tool count.
   const SYSTEM_TOOL_COUNT = 4
   const paneToolCount = titlebarTools?.filter(tool => !tool.hidden).length ?? 0
-  const systemToolsWidth = `calc(${SYSTEM_TOOL_COUNT} * (var(--titlebar-control-size) + 0.25rem))`
+  const systemToolsWidth = `calc(${SYSTEM_TOOL_COUNT} * (var(--titlebar-control-size) + var(--titlebar-control-gap)))`
 
   const fileBrowserWidth =
     fileBrowserWidthOverride !== undefined ? `${fileBrowserWidthOverride}px` : FILE_BROWSER_DEFAULT_WIDTH
@@ -150,12 +150,12 @@ export function AppShell({
 
   // Used by the drag region to know where the rightmost interactive element
   // ends. When pane tools are present, that's `gap + paneCount * controlSize
-  // + paneCount * 0.25rem` (the leftmost button is at `tools-right + gap +
-  // paneCount * (size + gap-x-1)`). Otherwise the static cluster's footprint
+  // + paneCount * control gap` (the leftmost button is at `tools-right + gap +
+  // paneCount * (size + gap)`). Otherwise the static cluster's footprint
   // is enough.
   const titlebarToolsWidth =
     paneToolCount > 0
-      ? `calc(${previewToolbarGap} + ${paneToolCount} * (var(--titlebar-control-size) + 0.25rem))`
+      ? `calc(${previewToolbarGap} + ${paneToolCount} * (var(--titlebar-control-size) + var(--titlebar-control-gap)))`
       : systemToolsWidth
 
   return (
@@ -192,7 +192,7 @@ export function AppShell({
       {nativeOverlayWidth > 0 && (
         <div
           aria-hidden
-          className="pointer-events-none fixed right-0 top-0 z-[4] h-(--titlebar-height) w-(--titlebar-tools-right) border-b border-(--ui-stroke-tertiary) bg-(--ui-chat-surface-background)"
+          className="pointer-events-none fixed right-0 top-0 z-[4] h-(--titlebar-height) w-(--titlebar-tools-right) border-b border-(--titlebar-divider) bg-(--ui-chat-surface-background)"
         />
       )}
 
@@ -204,7 +204,7 @@ export function AppShell({
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 z-1 h-(--titlebar-height) left-[calc(var(--titlebar-controls-left)+(var(--titlebar-control-size)*2)+0.75rem)] right-[calc(var(--titlebar-tools-right)+var(--titlebar-tools-width)+0.75rem)] [-webkit-app-region:drag]"
+            className="pointer-events-none absolute top-0 z-1 h-(--titlebar-height) left-[calc(var(--titlebar-controls-left)+(var(--titlebar-control-size)*2)+var(--titlebar-control-gap)+0.75rem)] right-[calc(var(--titlebar-tools-right)+var(--titlebar-tools-width)+0.75rem)] [-webkit-app-region:drag]"
           />
 
           {children}

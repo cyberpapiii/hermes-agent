@@ -157,7 +157,7 @@ export const SyntaxHighlighter: FC<HermesSyntaxHighlighterProps> = ({
       </CodeCardHeader>
       <CodeCardBody>
         <ExpandableBlock>
-          <Pre className="aui-shiki m-0 overflow-hidden bg-transparent p-0">
+          <Pre className="aui-shiki m-0 overflow-x-auto bg-transparent p-0">
             {plain ? (
               <PlainCode code={trimmed} />
             ) : (

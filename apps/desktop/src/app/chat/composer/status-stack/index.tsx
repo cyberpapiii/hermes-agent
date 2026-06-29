@@ -51,6 +51,18 @@ const groupLabel = (group: StatusGroup, s: Translations['statusStack']) => {
   return group.type === 'subagent' ? s.subagents(group.items.length) : s.background(group.items.length)
 }
 
+const groupSummary = (group: StatusGroup) => {
+  if (group.type !== 'todo') {
+    return undefined
+  }
+
+  return (
+    group.items.find(item => item.todoStatus === 'in_progress') ??
+    group.items.find(item => item.todoStatus === 'pending') ??
+    group.items[0]
+  )?.title
+}
+
 interface ComposerStatusStackProps {
   /** The queue, built by the composer (it owns the queue's callbacks). Rendered
    *  as the last group so it stays fused to the composer like before. */
@@ -143,6 +155,7 @@ export function ComposerStatusStack({ queue, sessionId }: ComposerStatusStackPro
           defaultCollapsed={group.type !== 'todo'}
           icon={<Codicon className="text-muted-foreground/70" name={GROUP_ICON[group.type]} size="0.8rem" />}
           label={groupLabel(group, t.statusStack)}
+          summary={groupSummary(group)}
         >
           {group.items.map(item => (
             <StatusItemRow
@@ -237,12 +250,11 @@ export function ComposerStatusStack({ queue, sessionId }: ComposerStatusStackPro
       <div
         className={cn(
           composerDockCard('top'),
-          // Inset (mx-2) so the stack reads slightly narrower than the composer
-          // surface below it — the original look.
-          'mx-2 overflow-hidden rounded-b-none border-b border-b-transparent pt-0.5',
+          'overflow-hidden rounded-b-none border-b border-b-(--composer-divider) pt-0.5',
           'transition-opacity duration-200 ease-out',
           scrolledUp ? 'opacity-30 group-hover/composer:opacity-100' : 'opacity-100'
         )}
+        style={{ background: 'var(--composer-status-fill)' }}
       >
         {sections.map(section => (
           <div key={section.key}>{section.node}</div>

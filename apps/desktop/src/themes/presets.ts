@@ -204,6 +204,52 @@ export const monoTheme: DesktopTheme = {
   }
 }
 
+/** Codex-style warm dark palette with rose accents and opaque charcoal surfaces. */
+export const codexThemeV1: DesktopTheme = {
+  name: 'codex-theme-v1',
+  label: 'Codex Theme V1',
+  description: 'Warm rose accent on opaque charcoal surfaces',
+  colors: {
+    background: '#1f1f1e',
+    foreground: '#c2c1b8',
+    card: '#252523',
+    cardForeground: '#c2c1b8',
+    muted: '#2a2a27',
+    mutedForeground: '#8f8d84',
+    popover: '#242422',
+    popoverForeground: '#c2c1b8',
+    primary: '#cc7d5e',
+    primaryForeground: '#1f1f1e',
+    secondary: '#2d2d2a',
+    secondaryForeground: '#d2cfc4',
+    accent: '#302b27',
+    accentForeground: '#e1ded4',
+    border: '#3a3935',
+    input: '#44423d',
+    ring: '#cc7d5e',
+    midground: '#cc7d5e',
+    composerRing: '#cc7d5e',
+    destructive: '#ff5f38',
+    destructiveForeground: '#1f1f1e',
+    sidebarBackground: '#1a1a19',
+    sidebarBorder: '#302d2a',
+    userBubble: '#2c2c2a',
+    userBubbleBorder: '#3a3935'
+  },
+  semanticColors: {
+    diffAdded: '#00c853',
+    diffRemoved: '#ff5f38',
+    skill: '#cc7d5e'
+  },
+  surfaceColors: {
+    composer: '#2c2c2a',
+    composerScrolled: '#2c2c2a',
+    rowActive: '#2e2e2c',
+    rowHover: '#282826',
+    userBubble: '#2c2c2a'
+  }
+}
+
 /** Neon green on black. Matches the CLI cyberpunk skin and dashboard theme. */
 export const cyberpunkTheme: DesktopTheme = {
   name: 'cyberpunk',
@@ -282,6 +328,7 @@ export const BUILTIN_THEMES: Record<string, DesktopTheme> = {
   midnight: midnightTheme,
   ember: emberTheme,
   mono: monoTheme,
+  'codex-theme-v1': codexThemeV1,
   cyberpunk: cyberpunkTheme,
   slate: slateTheme
 }

@@ -41,15 +41,15 @@ interface ParsedHunk {
 // plain renderer; the Shiki path omits it so syntax colors win, layering only
 // the background + border.
 const DIFF_KIND_TINT: Record<DiffKind, string> = {
-  add: 'border-emerald-500 bg-emerald-500/12',
+  add: 'border-(--ui-green) bg-[color-mix(in_srgb,var(--ui-green)_12%,transparent)]',
   context: 'border-transparent',
-  remove: 'border-rose-500 bg-rose-500/12'
+  remove: 'border-(--ui-red) bg-[color-mix(in_srgb,var(--ui-red)_12%,transparent)]'
 }
 
 const DIFF_KIND_TEXT: Record<DiffKind, string> = {
-  add: 'text-emerald-800 dark:text-emerald-200',
+  add: 'text-[color-mix(in_srgb,var(--ui-green)_82%,var(--foreground))]',
   context: '',
-  remove: 'text-rose-800 dark:text-rose-200'
+  remove: 'text-[color-mix(in_srgb,var(--ui-red)_82%,var(--foreground))]'
 }
 
 const DIFF_LINE_BASE = 'block min-w-max whitespace-pre border-l-2 px-2.5 py-px'

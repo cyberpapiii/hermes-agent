@@ -159,6 +159,7 @@ function renderedModeFor(colors: DesktopThemeColors, mode: 'light' | 'dark'): 'l
 // the boot-time paint.
 // styles.css --theme-neutral-chrome — keep in sync.
 const NEUTRAL_CHROME = { light: '#f3f3f3', dark: '#0d0d0e' } as const
+const DEFAULT_DIFF_ADDED = '#1f8a65'
 
 const chromeBackground = (background: string, isDark: boolean) =>
   mix(background, NEUTRAL_CHROME[isDark ? 'dark' : 'light'], isDark ? 0.26 : 0.08)
@@ -182,12 +183,19 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
   const rendered = renderedModeFor(c, mode)
   const isDark = rendered === 'dark'
   const midground = c.midground ?? c.ring
+  const semantic = theme.semanticColors
+  const surfaces = theme.surfaceColors
   const skinName = theme.name.endsWith(`-${mode}`) ? theme.name.slice(0, -mode.length - 1) : theme.name
 
   root.style.setProperty('color-scheme', rendered)
   root.dataset.hermesTheme = skinName
   root.dataset.hermesMode = rendered
   root.classList.toggle('dark', isDark)
+  root.style.removeProperty('--dt-composer-fill')
+  root.style.removeProperty('--dt-composer-fill-scrolled')
+  root.style.removeProperty('--dt-row-active-background')
+  root.style.removeProperty('--dt-row-hover-background')
+  root.style.removeProperty('--dt-user-bubble-direct')
 
   // Brand seeds feed every glass + shadcn token via `color-mix()` in styles.css.
   const seeds: Record<string, string> = {
@@ -196,12 +204,21 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
     '--theme-secondary': c.secondary,
     '--theme-accent-soft': c.accent,
     '--theme-midground': midground,
-    '--theme-warm': c.primary,
+    '--theme-warm': semantic?.skill ?? c.primary,
     '--theme-background-seed': c.background,
     '--theme-sidebar-seed': c.sidebarBackground ?? c.background,
     '--theme-card-seed': c.card,
     '--theme-elevated-seed': c.popover,
-    '--theme-bubble-seed': c.userBubble ?? c.popover
+    '--theme-bubble-seed': c.userBubble ?? c.popover,
+    '--ui-green': semantic?.diffAdded ?? DEFAULT_DIFF_ADDED,
+    '--ui-red': semantic?.diffRemoved ?? c.destructive,
+    ...(surfaces?.composer ? { '--dt-composer-fill': surfaces.composer } : {}),
+    ...(surfaces?.composerScrolled || surfaces?.composer
+      ? { '--dt-composer-fill-scrolled': surfaces.composerScrolled ?? surfaces.composer ?? '' }
+      : {}),
+    ...(surfaces?.rowActive ? { '--dt-row-active-background': surfaces.rowActive } : {}),
+    ...(surfaces?.rowHover ? { '--dt-row-hover-background': surfaces.rowHover } : {}),
+    ...(surfaces?.userBubble ? { '--dt-user-bubble-direct': surfaces.userBubble } : {})
   }
 
   // shadcn/Tailwind tokens that aren't derived from the seed chain.

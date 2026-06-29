@@ -11,6 +11,8 @@ interface StatusSectionProps {
   /** Optional glyph between the caret and the label (e.g. a `Codicon`). */
   icon?: ReactNode
   label: ReactNode
+  /** One-line preview shown in the collapsed header. */
+  summary?: ReactNode
 }
 
 /**
@@ -19,20 +21,37 @@ interface StatusSectionProps {
  * (queue, subagents, background) reads as one piece. The stack supplies the
  * outer card and the dividers between groups; this owns only its own collapse.
  */
-export function StatusSection({ accessory, children, defaultCollapsed = true, icon, label }: StatusSectionProps) {
+export function StatusSection({
+  accessory,
+  children,
+  defaultCollapsed = true,
+  icon,
+  label,
+  summary
+}: StatusSectionProps) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
 
   return (
     <div>
       <div className="flex items-center gap-1 pr-1">
         <button
-          className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1 text-left text-xs font-normal text-muted-foreground/92 transition-colors hover:text-foreground/90"
+          className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1 text-left text-xs font-normal text-muted-foreground/88 transition-colors hover:text-foreground/90"
           onClick={() => setCollapsed(open => !open)}
           type="button"
         >
           <DisclosureCaret className="shrink-0" open={!collapsed} size="1em" />
           {icon && <span className="flex shrink-0 items-center">{icon}</span>}
-          <span className="truncate">{label}</span>
+          <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+            <span className="shrink-0 truncate">{label}</span>
+            {collapsed && summary && (
+              <>
+                <span aria-hidden className="shrink-0 text-muted-foreground/38">
+                  ·
+                </span>
+                <span className="min-w-0 truncate text-muted-foreground/64">{summary}</span>
+              </>
+            )}
+          </span>
         </button>
         {accessory && <div className="flex shrink-0 items-center gap-1">{accessory}</div>}
       </div>

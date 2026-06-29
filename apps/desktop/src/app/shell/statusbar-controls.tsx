@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 // Shared chrome styling for interactive statusbar items (button / link / menu
 // trigger). The 'text' variant intentionally omits hover/transition/disabled.
 const STATUSBAR_ACTION_CLASS =
-  'inline-flex h-full items-center gap-1 rounded-none px-1.5 text-[0.6875rem] text-(--ui-text-tertiary) transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground disabled:cursor-default disabled:opacity-45'
+  'inline-flex h-(--statusbar-item-height) items-center gap-1 rounded-[var(--overlay-control-radius)] px-1.5 text-[0.6875rem] leading-none text-(--statusbar-text) transition-colors hover:bg-(--statusbar-hover-bg) hover:text-(--statusbar-hover-text) disabled:cursor-default disabled:opacity-45'
 
 export interface StatusbarMenuItem {
   id: string
@@ -61,25 +61,25 @@ export function StatusbarControls({ className, leftItems = [], items = [], ...pr
   return (
     <footer
       className={cn(
-        'flex h-5 shrink-0 bg-background py-0 text-(--ui-text-tertiary) [-webkit-app-region:no-drag]',
+        'flex h-(--statusbar-height) shrink-0 items-start bg-transparent pt-1 pb-0 text-(--statusbar-text) [-webkit-app-region:no-drag]',
         className
       )}
       data-slot="statusbar"
       {...props}
     >
-      <div className="mx-auto flex h-full w-[min(var(--composer-width),calc(100%-2rem))] max-w-full items-stretch justify-between gap-2 overflow-hidden">
+      <div className="mx-auto flex h-(--statusbar-item-height) w-[min(var(--composer-width),calc(100%-2rem))] max-w-full items-center justify-between gap-2 overflow-hidden">
         {/* `overflow-x-clip` (not `overflow-x-auto`) so a wide status item — for
           example "Connecting…" on a fresh/untitled session — can't paint a
           horizontal scrollbar across the bottom of the window. Items already
           `truncate` their labels, so clipping is the right behavior. */}
-        <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-clip">
+        <div className="flex min-w-0 items-center gap-(--statusbar-item-gap) overflow-x-clip">
           {leftItems
             .filter(item => !item.hidden)
             .map(item => (
               <StatusbarItemView item={item} key={`left:${item.id}`} navigate={navigate} />
             ))}
         </div>
-        <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-clip">
+        <div className="flex min-w-0 items-center gap-(--statusbar-item-gap) overflow-x-clip">
           {items
             .filter(item => !item.hidden)
             .map(item => (
@@ -98,7 +98,7 @@ function StatusbarItemView({ item, navigate }: { item: StatusbarItem; navigate: 
     <>
       {item.icon}
       {item.label && <span className="truncate">{item.label}</span>}
-      {item.detail && <span className="truncate text-muted-foreground/80">{item.detail}</span>}
+      {item.detail && <span className="truncate text-(--statusbar-detail-text)">{item.detail}</span>}
     </>
   )
 
@@ -142,7 +142,10 @@ function StatusbarItemView({ item, navigate }: { item: StatusbarItem; navigate: 
                 .filter(menuItem => !menuItem.hidden)
                 .map(menuItem => (
                   <DropdownMenuItem
-                    className={cn('gap-2 text-foreground focus:bg-accent [&_svg]:size-4', menuItem.className)}
+                    className={cn(
+                      'gap-2 text-foreground focus:bg-(--ui-control-active-background) [&_svg]:size-4',
+                      menuItem.className
+                    )}
                     disabled={menuItem.disabled}
                     key={menuItem.id}
                     onSelect={() => {
@@ -181,7 +184,7 @@ function StatusbarItemView({ item, navigate }: { item: StatusbarItem; navigate: 
       <Tip label={item.title}>
         <div
           className={cn(
-            'inline-flex h-full items-center gap-1 px-1.5 text-[0.6875rem] text-(--ui-text-tertiary)',
+            'inline-flex h-(--statusbar-item-height) items-center gap-1 px-1.5 text-[0.6875rem] leading-none text-(--statusbar-text)',
             item.className
           )}
         >

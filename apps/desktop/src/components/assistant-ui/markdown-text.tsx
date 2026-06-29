@@ -229,7 +229,7 @@ function MediaAttachment({ path }: { path: string }) {
 
   if (kind === 'audio' && src) {
     return (
-      <span className="my-3 block max-w-md rounded-xl border border-border bg-muted/35 p-3">
+      <span className="my-3 block max-w-md rounded-[var(--message-panel-radius)] border-0 bg-(--message-panel-fill) p-3 shadow-[var(--shadow-message-panel)]">
         <span className="mb-2 block truncate text-xs font-medium text-muted-foreground">{name}</span>
         <audio className="block w-full" controls onError={() => setFailed(true)} preload="metadata" src={src} />
         {failed && <OpenMediaButton kind="audio" path={path} />}
@@ -239,7 +239,7 @@ function MediaAttachment({ path }: { path: string }) {
 
   if (kind === 'video' && src) {
     return (
-      <span className="my-3 block max-w-2xl rounded-xl border border-border bg-muted/35 p-3">
+      <span className="my-3 block max-w-2xl rounded-[var(--message-panel-radius)] border-0 bg-(--message-panel-fill) p-3 shadow-[var(--shadow-message-panel)]">
         <span className="mb-2 block truncate text-xs font-medium text-muted-foreground">{name}</span>
         <video
           className="block max-h-112 w-full rounded-lg bg-black"
@@ -521,7 +521,7 @@ function HugeTextFallback({ containerClassName, text }: { containerClassName?: s
   return (
     <div
       className={cn(
-        'aui-md w-full max-w-none overflow-hidden rounded-[0.625rem] border border-border font-mono text-[0.7rem] leading-relaxed text-foreground/90',
+        'aui-md w-full max-w-none overflow-hidden rounded-[var(--message-panel-radius)] border-0 bg-(--message-code-fill) font-mono text-[0.7rem] leading-relaxed text-foreground/90 shadow-[var(--shadow-message-panel)]',
         containerClassName
       )}
     >
@@ -619,7 +619,7 @@ function MarkdownTextSurface({ containerClassName, containerProps }: MarkdownTex
           <li className={cn('leading-(--dt-line-height)', className)} {...props} />
         ),
         table: ({ className, ...props }: ComponentProps<'table'>) => (
-          <div className="aui-md-table my-2 max-w-full overflow-x-auto rounded-[0.375rem] border border-border">
+          <div className="aui-md-table my-2 max-w-full overflow-x-auto rounded-[var(--message-panel-radius)] border-0 bg-(--message-panel-fill) shadow-[var(--shadow-message-panel)]">
             <table
               className={cn(
                 'm-0 w-full min-w-[18rem] border-collapse text-[0.8125rem] [&_tr]:border-b [&_tr]:border-border last:[&_tr]:border-0',

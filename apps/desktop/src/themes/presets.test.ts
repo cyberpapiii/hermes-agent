@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { BUILTIN_THEME_LIST, DEFAULT_TYPOGRAPHY, EMOJI_FALLBACK } from './presets'
+import { BUILTIN_THEME_LIST, BUILTIN_THEMES, DEFAULT_TYPOGRAPHY, EMOJI_FALLBACK } from './presets'
 
 // #40364: none of the UI text/mono fonts carry emoji glyphs, so every font
 // stack must end with a color-emoji fallback or emoji render as tofu on
@@ -29,5 +29,30 @@ describe('theme typography emoji fallback (#40364)', () => {
     expect(EMOJI_FALLBACK).toContain('Apple Color Emoji')
     expect(EMOJI_FALLBACK).toContain('Segoe UI Emoji')
     expect(EMOJI_FALLBACK).toContain('Noto Color Emoji')
+  })
+})
+
+describe('built-in Codex theme', () => {
+  it('exposes the Codex theme v1 palette as a selectable built-in theme', () => {
+    expect(BUILTIN_THEMES['codex-theme-v1']).toMatchObject({
+      label: 'Codex Theme V1',
+      colors: {
+        background: '#1f1f1e',
+        foreground: '#c2c1b8',
+        primary: '#cc7d5e'
+      },
+      semanticColors: {
+        diffAdded: '#00c853',
+        diffRemoved: '#ff5f38',
+        skill: '#cc7d5e'
+      },
+      surfaceColors: {
+        composer: '#2c2c2a',
+        composerScrolled: '#2c2c2a',
+        rowActive: '#2e2e2c',
+        rowHover: '#282826',
+        userBubble: '#2c2c2a'
+      }
+    })
   })
 })

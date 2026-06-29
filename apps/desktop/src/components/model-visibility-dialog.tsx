@@ -114,7 +114,7 @@ export function ModelVisibilityDialog({
 
                     return (
                       <label
-                        className="flex cursor-pointer items-center gap-2 px-3 py-1 text-xs hover:bg-accent/50"
+                        className="flex cursor-pointer items-center gap-2 rounded-[var(--overlay-control-radius)] px-3 py-1 text-xs hover:bg-accent/50"
                         key={key}
                       >
                         <span className="min-w-0 flex-1 truncate">

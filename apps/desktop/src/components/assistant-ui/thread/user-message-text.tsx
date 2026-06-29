@@ -104,7 +104,7 @@ export const UserMessageText: FC<UserMessageTextProps> = ({ className, text }) =
         if (segment.kind === 'fence') {
           return (
             <pre
-              className="my-1.5 max-w-full overflow-x-auto rounded-md border border-border/45 bg-[color-mix(in_srgb,currentColor_5%,transparent)] px-2.5 py-2 font-mono text-[0.86em] leading-snug"
+              className="my-1.5 max-w-full overflow-x-auto rounded-[var(--message-panel-radius)] border-0 bg-(--message-code-fill) px-2.5 py-2 font-mono text-[0.86em] leading-snug shadow-[var(--shadow-message-panel)]"
               data-slot="aui_user-fence"
               key={`fence-${segmentIndex}`}
             >
