@@ -77,7 +77,9 @@ npm run dev:fake-boot   # exercise the startup overlay with deterministic delays
 
 `dev:local` keeps Electron's local UI state in `~/.hermes/dev-desktop-user-data`
 so theme, window, and pinned UI preferences survive dev restarts while avoiding
-the installed app's single-instance lock.
+the installed app's single-instance lock. It also sets the dev dock icon to the
+inverted app icon so the source-run app stays visually distinct from the
+installed build.
 
 ### Building installers
 

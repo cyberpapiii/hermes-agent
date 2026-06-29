@@ -11,6 +11,7 @@ const HOME = os.homedir()
 const HERMES_HOME = process.env.HERMES_HOME || path.join(HOME, ".hermes")
 const HERMES_ROOT = process.env.HERMES_DESKTOP_HERMES_ROOT || path.join(HERMES_HOME, "hermes-agent")
 const USER_DATA_DIR = process.env.HERMES_DESKTOP_USER_DATA_DIR || path.join(HERMES_HOME, "dev-desktop-user-data")
+const DEV_DOCK_ICON = path.join(DESKTOP_ROOT, "assets", "dev-icon-inverted.png")
 
 const venvPython = path.join(HERMES_ROOT, "venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python")
 
@@ -18,7 +19,8 @@ const env = {
   ...process.env,
   HERMES_HOME,
   HERMES_DESKTOP_HERMES_ROOT: HERMES_ROOT,
-  HERMES_DESKTOP_USER_DATA_DIR: USER_DATA_DIR
+  HERMES_DESKTOP_USER_DATA_DIR: USER_DATA_DIR,
+  HERMES_DESKTOP_DEV_DOCK_ICON: process.env.HERMES_DESKTOP_DEV_DOCK_ICON || DEV_DOCK_ICON
 }
 
 // The desktop launcher injects <root>/venv site-packages for source roots.
@@ -36,6 +38,7 @@ console.log(`[dev-local] User data: ${USER_DATA_DIR}`)
 if (env.HERMES_DESKTOP_PYTHON) {
   console.log(`[dev-local] Python: ${env.HERMES_DESKTOP_PYTHON}`)
 }
+console.log(`[dev-local] Dock icon: ${env.HERMES_DESKTOP_DEV_DOCK_ICON}`)
 
 const child = spawn("npm", ["run", "dev"], {
   cwd: DESKTOP_ROOT,
