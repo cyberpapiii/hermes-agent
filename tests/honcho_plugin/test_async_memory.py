@@ -474,3 +474,17 @@ class TestPrefetchCacheAccessors:
         assert mgr.pop_context_result("cli:test") == payload
         assert mgr.pop_context_result("cli:test") == {}
 
+    def test_clear_context_result_invalidates_in_flight_prefetch_generation(self):
+        mgr = _make_manager(write_frequency="turn")
+        stale_payload = {"representation": "stale deleted fact"}
+        fresh_payload = {"representation": "fresh context"}
+
+        mgr.clear_context_result("cli:test")
+        mgr.set_context_result("cli:test", stale_payload, generation=0)
+
+        assert mgr.pop_context_result("cli:test") == {}
+
+        mgr.set_context_result("cli:test", fresh_payload, generation=1)
+
+        assert mgr.pop_context_result("cli:test") == fresh_payload
+

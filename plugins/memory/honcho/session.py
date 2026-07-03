@@ -115,6 +115,7 @@ class HonchoSessionManager:
         # ._prefetch_result) so session-start prewarm and turn-driven fires share
         # one source of truth; see __init__.py _do_session_init for the prewarm.
         self._context_cache: dict[str, dict] = {}
+        self._context_cache_generation: dict[str, int] = {}
         self._prefetch_cache_lock = threading.Lock()
         self._dialectic_reasoning_level: str = (
             config.dialectic_reasoning_level if config else "low"
@@ -670,19 +671,33 @@ class HonchoSessionManager:
         Non-blocking. Consumed next turn via pop_context_result(). This avoids
         a synchronous HTTP round-trip blocking every response.
         """
+        with self._prefetch_cache_lock:
+            generation = self._context_cache_generation.get(session_key, 0)
+
         def _run():
             result = self.get_prefetch_context(session_key, user_message)
             if result:
-                self.set_context_result(session_key, result)
+                self.set_context_result(session_key, result, generation=generation)
 
         t = threading.Thread(target=_run, name="honcho-context-prefetch", daemon=True)
         t.start()
 
-    def set_context_result(self, session_key: str, result: dict[str, str]) -> None:
+    def set_context_result(
+        self,
+        session_key: str,
+        result: dict[str, str],
+        *,
+        generation: int | None = None,
+    ) -> None:
         """Store a prefetched context result in a thread-safe way."""
         if not result:
             return
         with self._prefetch_cache_lock:
+            if (
+                generation is not None
+                and generation != self._context_cache_generation.get(session_key, 0)
+            ):
+                return
             self._context_cache[session_key] = result
 
     def pop_context_result(self, session_key: str) -> dict[str, str]:
@@ -693,6 +708,14 @@ class HonchoSessionManager:
         """
         with self._prefetch_cache_lock:
             return self._context_cache.pop(session_key, {})
+
+    def clear_context_result(self, session_key: str) -> None:
+        """Invalidate prefetched context for a session, including in-flight fetches."""
+        with self._prefetch_cache_lock:
+            self._context_cache.pop(session_key, None)
+            self._context_cache_generation[session_key] = (
+                self._context_cache_generation.get(session_key, 0) + 1
+            )
 
     def get_prefetch_context(self, session_key: str, user_message: str | None = None) -> dict[str, str]:
         """

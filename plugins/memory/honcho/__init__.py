@@ -559,6 +559,34 @@ class HonchoMemoryProvider(MemoryProvider):
             return True
         return not (self._init_thread and self._init_thread.is_alive())
 
+    def _invalidate_prefetch_cache(self) -> None:
+        """Clear cached auto-injection context after Honcho memory mutations.
+
+        Honcho context injection serves cached base/dialectic context while
+        fresh backend reads happen in background threads. After a peer card or
+        conclusion changes, keeping those snapshots can re-inject facts the
+        user just edited or deleted.
+        """
+        with self._base_context_lock:
+            self._base_context_cache = None
+        self._last_context_turn = -999
+        with self._prefetch_lock:
+            self._prefetch_result = ""
+            self._prefetch_result_fired_at = -999
+
+        if self._manager and self._session_key:
+            clear_context_result = getattr(self._manager, "clear_context_result", None)
+            if callable(clear_context_result):
+                try:
+                    clear_context_result(self._session_key)
+                except Exception as exc:
+                    logger.debug("Honcho context cache invalidation failed: %s", exc)
+            else:
+                try:
+                    self._manager.pop_context_result(self._session_key)
+                except Exception:
+                    pass
+
     def _format_first_turn_context(self, ctx: dict) -> str:
         """Format the prefetch context dict into a readable system prompt block."""
         parts = []
@@ -1330,6 +1358,7 @@ class HonchoMemoryProvider(MemoryProvider):
                     result = self._manager.set_peer_card(self._session_key, card_update, peer=peer)
                     if result is None:
                         return tool_error("Failed to update peer card.")
+                    self._invalidate_prefetch_cache()
                     return json.dumps({"result": f"Peer card updated ({len(result)} facts).", "card": result})
                 card = self._manager.get_peer_card(self._session_key, peer=peer)
                 if not card:
@@ -1398,10 +1427,12 @@ class HonchoMemoryProvider(MemoryProvider):
                 if has_delete_id:
                     ok = self._manager.delete_conclusion(self._session_key, delete_id, peer=peer)
                     if ok:
+                        self._invalidate_prefetch_cache()
                         return json.dumps({"result": f"Conclusion {delete_id} deleted."})
                     return tool_error(f"Failed to delete conclusion {delete_id}.")
                 ok = self._manager.create_conclusion(self._session_key, conclusion, peer=peer)
                 if ok:
+                    self._invalidate_prefetch_cache()
                     return json.dumps({"result": f"Conclusion saved for {peer}: {conclusion}"})
                 return tool_error("Failed to save conclusion.")
 

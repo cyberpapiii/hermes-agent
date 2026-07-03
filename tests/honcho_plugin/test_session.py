@@ -450,6 +450,48 @@ class TestConcludeToolDispatch:
             peer="ai",
         )
 
+    def test_honcho_conclusion_delete_invalidates_prefetched_context_cache(self):
+        """Deleting a conclusion must not leave stale injected context in memory.
+
+        The Honcho auto-injection path serves ``_base_context_cache`` before a
+        fresh background prefetch lands. If the user deletes bad conclusions,
+        keeping that cache means the next turn can still receive the deleted
+        facts even though Honcho itself is clean.
+        """
+        provider = HonchoMemoryProvider()
+        provider._session_initialized = True
+        provider._session_key = "telegram:123"
+        provider._base_context_cache = "## AI Self-Representation\nhermes is INFJ"
+        provider._prefetch_result = "stale dialectic supplement"
+        provider._manager = MagicMock()
+        provider._manager.delete_conclusion.return_value = True
+
+        result = provider.handle_tool_call(
+            "honcho_conclude",
+            {"delete_id": "bad-conclusion", "peer": "ai"},
+        )
+
+        assert "deleted" in result
+        assert provider._base_context_cache is None
+        assert provider._prefetch_result == ""
+
+    def test_honcho_profile_update_invalidates_prefetched_context_cache(self):
+        """Updating a peer card should clear cached injection snapshots too."""
+        provider = HonchoMemoryProvider()
+        provider._session_initialized = True
+        provider._session_key = "telegram:123"
+        provider._base_context_cache = "## AI Identity Card\nstale card"
+        provider._manager = MagicMock()
+        provider._manager.set_peer_card.return_value = ["IDENTITY: Name: Hermes"]
+
+        result = provider.handle_tool_call(
+            "honcho_profile",
+            {"peer": "ai", "card": ["IDENTITY: Name: Hermes"]},
+        )
+
+        assert "Peer card updated" in result
+        assert provider._base_context_cache is None
+
     def test_honcho_profile_can_target_explicit_peer_id(self):
         provider = HonchoMemoryProvider()
         provider._session_initialized = True
