@@ -690,17 +690,20 @@ function MarkdownTextSurface({ containerClassName, containerProps }: MarkdownTex
 
 interface MarkdownTextContentProps extends MarkdownTextSurfaceProps {
   isRunning: boolean
+  smooth?: boolean
   text: string
 }
 
-export function MarkdownTextContent({ isRunning, text, ...surfaceProps }: MarkdownTextContentProps) {
+export function MarkdownTextContent({ isRunning, smooth = true, text, ...surfaceProps }: MarkdownTextContentProps) {
+  const content = (
+    <DeferStreamingText>
+      <MarkdownTextSurface {...surfaceProps} />
+    </DeferStreamingText>
+  )
+
   return (
     <TextMessagePartProvider isRunning={isRunning} text={text}>
-      <SmoothStreamingText>
-        <DeferStreamingText>
-          <MarkdownTextSurface {...surfaceProps} />
-        </DeferStreamingText>
-      </SmoothStreamingText>
+      {smooth ? <SmoothStreamingText>{content}</SmoothStreamingText> : content}
     </TextMessagePartProvider>
   )
 }

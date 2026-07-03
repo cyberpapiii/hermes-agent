@@ -7,6 +7,7 @@ import {
   chatMessageText,
   preserveLocalAssistantErrors,
   renderMediaTags,
+  replaceReasoningPreviewPart,
   toChatMessages,
   upsertToolPart
 } from './chat-messages'
@@ -219,6 +220,15 @@ describe('interleaved reasoning/text coalescing', () => {
     expect(parts.map(p => p.type)).toEqual(['reasoning', 'tool-call', 'reasoning'])
     expect((parts[0] as { text: string }).text).toBe('before tool')
     expect((parts[2] as { text: string }).text).toBe('after tool')
+  })
+
+  it('keeps late reasoning previews before visible assistant text', () => {
+    let parts: ChatMessagePart[] = appendAssistantTextPart([], 'Answer started.')
+    parts = replaceReasoningPreviewPart(parts, 'Preview thought.')
+
+    expect(parts.map(p => p.type)).toEqual(['reasoning', 'text'])
+    expect((parts[0] as { text: string }).text).toBe('Preview thought.')
+    expect((parts[1] as { text: string }).text).toBe('Answer started.')
   })
 })
 

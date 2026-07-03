@@ -1,9 +1,14 @@
-import { type ToolCallMessagePartProps, useAuiState } from '@assistant-ui/react'
-import { type ComponentProps, type FC, type ReactNode, useEffect, useRef, useState } from 'react'
+import {
+  type TextMessagePartProps,
+  type ToolCallMessagePartProps,
+  useAuiState,
+  useMessagePartRuntime
+} from '@assistant-ui/react'
+import { type ComponentProps, type FC, type PropsWithChildren, type ReactNode, useMemo, useState } from 'react'
 
 import { ClarifyTool } from '@/components/assistant-ui/clarify-tool'
 import { MarkdownText, MarkdownTextContent } from '@/components/assistant-ui/markdown-text'
-import { ToolFallback, ToolGroupSlot } from '@/components/assistant-ui/tool/fallback'
+import { ToolFallback, ToolGroupSlot as BaseToolGroupSlot } from '@/components/assistant-ui/tool/fallback'
 import { useElapsedSeconds } from '@/components/chat/activity-timer'
 import { ActivityTimerText } from '@/components/chat/activity-timer-text'
 import { DisclosureRow } from '@/components/chat/disclosure-row'
@@ -39,6 +44,141 @@ const ChainToolFallback: FC<ToolCallMessagePartProps> = props => {
   return <ToolFallback {...props} />
 }
 
+type ThreadMessagePart = {
+  args?: unknown
+  argsText?: string
+  isError?: boolean
+  result?: unknown
+  status?: { type?: string }
+  text?: string
+  toolCallId?: string
+  toolName?: string
+  type?: string
+}
+
+type ThreadMessageSummary = {
+  role?: string
+}
+
+type IndexedThreadMessagePart = {
+  index: number
+  part: ThreadMessagePart
+}
+
+type WorkPartGroup =
+  | { kind: 'part'; item: IndexedThreadMessagePart }
+  | { items: IndexedThreadMessagePart[]; kind: 'reasoning' }
+
+function isReasoningPart(part: ThreadMessagePart): boolean {
+  return part.type === 'reasoning' && typeof part.text === 'string' && part.text.trim().length > 0
+}
+
+function isToolPart(part: ThreadMessagePart): boolean {
+  return part.type === 'tool-call' && typeof part.toolName === 'string' && part.toolName.length > 0
+}
+
+function isCollapsibleToolPart(part: ThreadMessagePart): boolean {
+  // Generated media is the user-visible result, not background work chrome.
+  return isToolPart(part) && part.toolName !== 'image_generate' && part.toolName !== 'todo'
+}
+
+function isWorkPart(part: ThreadMessagePart): boolean {
+  return isReasoningPart(part) || isCollapsibleToolPart(part)
+}
+
+function isTextPart(part: ThreadMessagePart): boolean {
+  return part.type === 'text' && typeof part.text === 'string' && part.text.trim().length > 0
+}
+
+function completedWorkTextIndexes(parts: ThreadMessagePart[]): Set<number> {
+  if (!parts.some(isWorkPart)) {
+    return new Set()
+  }
+
+  const textIndexes = parts.map((part, index) => (isTextPart(part) ? index : -1)).filter(index => index >= 0)
+
+  if (textIndexes.length <= 1) {
+    return new Set()
+  }
+
+  const finalAnswerIndex = textIndexes.at(-1)
+
+  return new Set(textIndexes.filter(index => index !== finalAnswerIndex))
+}
+
+function groupCompletedWorkParts(workParts: IndexedThreadMessagePart[]): WorkPartGroup[] {
+  const groups: WorkPartGroup[] = []
+  let pendingReasoning: IndexedThreadMessagePart[] = []
+
+  const flushReasoning = () => {
+    if (!pendingReasoning.length) {
+      return
+    }
+
+    groups.push({ kind: 'reasoning', items: pendingReasoning })
+    pendingReasoning = []
+  }
+
+  workParts.forEach(item => {
+    if (isReasoningPart(item.part)) {
+      pendingReasoning.push(item)
+
+      return
+    }
+
+    flushReasoning()
+    groups.push({ kind: 'part', item })
+  })
+
+  flushReasoning()
+
+  return groups
+}
+
+function latestUserMessageIndex(messages: readonly ThreadMessageSummary[]): number {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index]?.role === 'user') {
+      return index
+    }
+  }
+
+  return -1
+}
+
+function isActiveTurnMessage(
+  threadRunning: boolean,
+  messageIndex: number | undefined,
+  messages: readonly ThreadMessageSummary[]
+): boolean {
+  return threadRunning && typeof messageIndex === 'number' && messageIndex > latestUserMessageIndex(messages)
+}
+
+function toolPartKey(part: ThreadMessagePart, index: number): string {
+  return part.toolCallId || `${part.toolName || 'tool'}:${index}`
+}
+
+function noopToolAction(_payload: unknown): void {}
+
+function toolArgsText(part: ThreadMessagePart): string {
+  if (typeof part.argsText === 'string') {
+    return part.argsText
+  }
+
+  try {
+    return JSON.stringify(part.args ?? {})
+  } catch {
+    return ''
+  }
+}
+
+function toolArgs(value: unknown): ToolCallMessagePartProps['args'] {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as ToolCallMessagePartProps['args']) : {}
+}
+
+function toolStatus(part: ThreadMessagePart): ToolCallMessagePartProps['status'] {
+  return part.status?.type ? (part.status as ToolCallMessagePartProps['status']) : { type: 'complete' }
+}
+
 const ThinkingDisclosure: FC<{
   children: ReactNode
   messageRunning?: boolean
@@ -52,41 +192,10 @@ const ThinkingDisclosure: FC<{
   // explicit toggle wins from then on.
   const [userOpen, setUserOpen] = useState<boolean | null>(null)
   const elapsed = useElapsedSeconds(pending, timerKey)
-  const scrollRef = useRef<HTMLDivElement | null>(null)
-  const contentRef = useRef<HTMLDivElement | null>(null)
   const enterRef = useEnterAnimation(messageRunning, timerKey)
 
   const open = userOpen ?? pending
-  const isPreview = pending && userOpen === null
-
-  // While the preview is live, pin the scroll container to the bottom on
-  // every content growth so the latest tokens are always visible. Combined
-  // with the top mask in styles.css, this reads as text settling in from
-  // below while older lines fade out at the top.
-  useEffect(() => {
-    if (!isPreview) {
-      return
-    }
-
-    const el = scrollRef.current
-    const content = contentRef.current
-
-    if (!el || !content) {
-      return
-    }
-
-    const pin = () => {
-      el.scrollTop = el.scrollHeight
-    }
-
-    pin()
-    const observer = new ResizeObserver(pin)
-    observer.observe(content)
-
-    return () => observer.disconnect()
-    // Re-run when the disclosure toggles so the observer attaches to the new
-    // DOM after expand/collapse (refs are conditionally rendered on `open`).
-  }, [isPreview, open])
+  const label = pending ? t.assistant.thread.thinking : t.assistant.thread.worked
 
   return (
     <div
@@ -102,7 +211,7 @@ const ThinkingDisclosure: FC<{
               pending && 'shimmer text-foreground/55'
             )}
           >
-            {t.assistant.thread.thinking}
+            {label}
           </span>
           {pending && (
             <ActivityTimerText
@@ -112,20 +221,7 @@ const ThinkingDisclosure: FC<{
           )}
         </span>
       </DisclosureRow>
-      {open && (
-        <div
-          className={cn(
-            // Body sits flush with the "Thinking" header — no left indent —
-            // and inherits the disclosure-level opacity fade defined in
-            // styles.css (~0.67 at rest, 1 on hover/focus).
-            'mt-0.5 w-full min-w-0 max-w-full overflow-hidden wrap-anywhere pb-1',
-            isPreview && 'thinking-preview max-h-40'
-          )}
-          ref={scrollRef}
-        >
-          <div ref={contentRef}>{children}</div>
-        </div>
-      )}
+      {open && <div className="mt-0.5 w-full min-w-0 max-w-full overflow-hidden wrap-anywhere pb-1">{children}</div>}
     </div>
   )
 }
@@ -141,8 +237,26 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
 }) => {
   const messageId = useAuiState(s => s.message.id)
   const messageRunning = useAuiState(s => s.message.status?.type === 'running')
+  const activeTurnMessage = useAuiState(s =>
+    isActiveTurnMessage(s.thread.isRunning, s.message.index, s.thread.messages as readonly ThreadMessageSummary[])
+  )
+  const hasCompletedToolWork = useAuiState(
+    s =>
+      s.message.status?.type !== 'running' &&
+      !isActiveTurnMessage(s.thread.isRunning, s.message.index, s.thread.messages as readonly ThreadMessageSummary[]) &&
+      s.message.parts.some(part => isCollapsibleToolPart(part as ThreadMessagePart))
+  )
+  const hasCompletedWorkText = useAuiState(
+    s =>
+      s.message.status?.type !== 'running' &&
+      !isActiveTurnMessage(s.thread.isRunning, s.message.index, s.thread.messages as readonly ThreadMessageSummary[]) &&
+      completedWorkTextIndexes(s.message.parts as ThreadMessagePart[]).size > 0
+  )
+  const firstReasoningIndex = useAuiState(s =>
+    s.message.parts.findIndex(part => isReasoningPart(part as ThreadMessagePart))
+  )
 
-  const pending = useAuiState(
+  const partPending = useAuiState(
     s =>
       s.thread.isRunning &&
       s.message.status?.type === 'running' &&
@@ -150,6 +264,7 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
         .slice(Math.max(0, startIndex), endIndex + 1)
         .some(p => p?.type === 'reasoning' && p.status?.type !== 'complete')
   )
+  const pending = partPending || (!messageRunning && activeTurnMessage)
 
   // A reasoning group with no actual text is pure noise — drop the whole
   // "Thinking" disclosure rather than leave an empty header eating a row. This
@@ -165,6 +280,14 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
 
   if (!hasContent) {
     return null
+  }
+
+  if (!pending && hasCompletedToolWork) {
+    return null
+  }
+
+  if (!pending && hasCompletedWorkText) {
+    return startIndex === firstReasoningIndex ? <CompletedWorkDisclosure /> : null
   }
 
   return (
@@ -184,9 +307,173 @@ const ReasoningTextPart: FC<{ text: string; status?: { type: string } }> = ({ te
       containerClassName="text-xs leading-snug text-muted-foreground/85"
       containerProps={{ 'data-slot': 'aui_reasoning-text' } as ComponentProps<'div'>}
       isRunning={isRunning}
+      smooth={false}
       text={displayText}
     />
   )
+}
+
+const CompletedReasoningDisclosure: FC<{ parts: IndexedThreadMessagePart[] }> = ({ parts }) => {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+
+  if (!parts.length) {
+    return null
+  }
+
+  return (
+    <div
+      className="min-w-0 max-w-full overflow-hidden text-[length:var(--conversation-tool-font-size)] text-(--ui-text-tertiary)"
+      data-slot="aui_work-reasoning-disclosure"
+    >
+      <DisclosureRow onToggle={() => setOpen(!open)} open={open}>
+        <span className="text-[length:var(--conversation-tool-font-size)] font-medium leading-(--conversation-line-height) text-(--ui-text-secondary)">
+          {t.assistant.thread.thinking}
+        </span>
+      </DisclosureRow>
+      {open && (
+        <div className="mt-0.5 grid min-w-0 max-w-full gap-(--tool-row-gap) overflow-hidden wrap-anywhere pb-1">
+          {parts.map(({ index, part }) => (
+            <ReasoningTextPart key={`reasoning:${index}`} status={{ type: 'complete' }} text={part.text || ''} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const CompletedWorkDisclosure: FC = () => {
+  const messageId = useAuiState(s => s.message.id)
+  const parts = useAuiState(s => s.message.parts as ThreadMessagePart[])
+  const workParts = useMemo(() => {
+    const workTextIndexes = completedWorkTextIndexes(parts)
+
+    return parts
+      .map((part, index) => ({ index, part }))
+      .filter(({ index, part }) => isWorkPart(part) || workTextIndexes.has(index))
+  }, [parts])
+  const workGroups = useMemo(() => groupCompletedWorkParts(workParts), [workParts])
+
+  if (!workParts.length) {
+    return null
+  }
+
+  return (
+    <ThinkingDisclosure timerKey={`work:${messageId}`}>
+      <div className="grid min-w-0 max-w-full gap-(--tool-row-gap) overflow-hidden" data-slot="worked-block">
+        {workGroups.map(group => {
+          if (group.kind === 'reasoning') {
+            return (
+              <CompletedReasoningDisclosure key={`reasoning-group:${group.items[0]?.index ?? 0}`} parts={group.items} />
+            )
+          }
+
+          const { index, part } = group.item
+
+          return isTextPart(part) ? (
+            <MarkdownTextContent
+              containerClassName="text-xs leading-snug text-muted-foreground/85"
+              containerProps={{ 'data-slot': 'aui_work-text' } as ComponentProps<'div'>}
+              isRunning={false}
+              key={`text:${index}`}
+              smooth={false}
+              text={part.text || ''}
+            />
+          ) : (
+            <ChainToolFallback
+              addResult={noopToolAction}
+              args={toolArgs(part.args)}
+              argsText={toolArgsText(part)}
+              isError={part.isError}
+              key={toolPartKey(part, index)}
+              result={part.result}
+              resume={noopToolAction}
+              status={toolStatus(part)}
+              toolCallId={part.toolCallId || toolPartKey(part, index)}
+              toolName={part.toolName || 'tool'}
+              type="tool-call"
+            />
+          )
+        })}
+      </div>
+    </ThinkingDisclosure>
+  )
+}
+
+function completedWorkTextValues(parts: ThreadMessagePart[]): Set<string> {
+  const indexes = completedWorkTextIndexes(parts)
+
+  return new Set(
+    parts
+      .filter((part, index) => indexes.has(index) && isTextPart(part))
+      .map(part => (part.text || '').trim())
+      .filter(Boolean)
+  )
+}
+
+const ChainTextPart: FC<TextMessagePartProps> = ({ text }) => {
+  const partRuntime = useMessagePartRuntime({ optional: true })
+  const messagePartSelector = partRuntime?.path.messagePartSelector
+  const partIndex = messagePartSelector?.type === 'index' ? messagePartSelector.index : -1
+  const collapseIntoWorked = useAuiState(s => {
+    if (
+      s.message.status?.type === 'running' ||
+      isActiveTurnMessage(s.thread.isRunning, s.message.index, s.thread.messages as readonly ThreadMessageSummary[])
+    ) {
+      return false
+    }
+
+    const parts = s.message.parts as ThreadMessagePart[]
+
+    if (partIndex >= 0) {
+      return completedWorkTextIndexes(parts).has(partIndex)
+    }
+
+    return completedWorkTextValues(parts).has(text.trim())
+  })
+
+  if (collapseIntoWorked) {
+    return null
+  }
+
+  return <MarkdownText />
+}
+
+const ChainToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; startIndex: number }>> = ({
+  children,
+  endIndex,
+  startIndex
+}) => {
+  const messageRunning = useAuiState(s => s.message.status?.type === 'running')
+  const activeTurnMessage = useAuiState(s =>
+    isActiveTurnMessage(s.thread.isRunning, s.message.index, s.thread.messages as readonly ThreadMessageSummary[])
+  )
+  const firstToolIndex = useAuiState(s =>
+    s.message.parts.findIndex(part => isCollapsibleToolPart(part as ThreadMessagePart))
+  )
+  const groupHasCollapsibleWork = useAuiState(s =>
+    s.message.parts
+      .slice(Math.max(0, startIndex), endIndex + 1)
+      .some(part => isCollapsibleToolPart(part as ThreadMessagePart))
+  )
+
+  if (messageRunning || activeTurnMessage) {
+    return (
+      <BaseToolGroupSlot endIndex={endIndex} startIndex={startIndex}>
+        {children}
+      </BaseToolGroupSlot>
+    )
+  }
+
+  if (!groupHasCollapsibleWork) {
+    return (
+      <BaseToolGroupSlot endIndex={endIndex} startIndex={startIndex}>
+        {children}
+      </BaseToolGroupSlot>
+    )
+  }
+
+  return startIndex === firstToolIndex ? <CompletedWorkDisclosure /> : null
 }
 
 // Module-level constant so the `components` prop on `MessagePrimitive.Parts`
@@ -199,7 +486,7 @@ const ReasoningTextPart: FC<{ text: string; status?: { type: string } }> = ({ te
 export const MESSAGE_PARTS_COMPONENTS = {
   Reasoning: ReasoningTextPart,
   ReasoningGroup: ReasoningAccordionGroup,
-  Text: MarkdownText,
-  ToolGroup: ToolGroupSlot,
+  Text: ChainTextPart,
+  ToolGroup: ChainToolGroupSlot,
   tools: { Fallback: ChainToolFallback }
 } as const

@@ -236,6 +236,10 @@ export function appendReasoningPart(parts: ChatMessagePart[], delta: string): Ch
   return appendStreamPart(parts, 'reasoning', delta).parts
 }
 
+export function replaceReasoningPreviewPart(parts: ChatMessagePart[], text: string): ChatMessagePart[] {
+  return [reasoningPart(text), ...parts.filter(part => part.type !== 'reasoning')]
+}
+
 export function appendAssistantTextPart(parts: ChatMessagePart[], delta: string): ChatMessagePart[] {
   const { index, parts: next } = appendStreamPart(parts, 'text', delta)
   const part = next[index]

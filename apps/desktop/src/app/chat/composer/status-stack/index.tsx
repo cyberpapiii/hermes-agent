@@ -234,26 +234,26 @@ export function ComposerStatusStack({ queue, sessionId }: ComposerStatusStackPro
 
   return (
     <div
-      // Sits in the overlay lane above the composer. The composer root has pt-2
-      // before the actual surface; translate by that amount so the stack returns
-      // to its original attachment point without intruding into the repo strip.
-      className="absolute inset-x-0 bottom-full z-3 max-h-[40vh] translate-y-2 overflow-y-auto"
+      // The composer root includes a 5px transparent halo and pt-2 above the
+      // visible surface. Inset to the painted surface width, then leave a small
+      // card gap so tasks/subagents stack above the composer instead of fusing
+      // into a drawer seam.
+      className="absolute right-[5px] bottom-full left-[5px] z-3 max-h-[40vh] translate-y-0.5 overflow-visible"
+      data-slot="composer-status-stack"
       onPointerDownCapture={() => blurComposerInput()}
       ref={stackRef}
     >
-      {/* The card paints the shared --composer-fill (rest / scrolled / focused
-          all match the composer surface by construction); on scroll we only
-          ghost the CONTENT — element opacity on the card would kill the blur.
-          Rounded top, square bottom; the bottom border is TRANSPARENT — the
-          composer surface's visible top border (which sits at a higher z) is the
-          single shared seam, so the two read as one fused capsule. */}
+      {/* The card paints the shared --composer-fill, but it is intentionally a
+          standalone rounded card now — status sections stack above the composer
+          instead of sharing a hard divider with it. */}
       <div
         className={cn(
-          composerDockCard('top'),
-          'overflow-hidden rounded-b-none border-b border-b-(--composer-divider) pt-0.5',
+          composerDockCard('full'),
+          'max-h-[40vh] overflow-y-auto py-0.5',
           'transition-opacity duration-200 ease-out',
           scrolledUp ? 'opacity-30 group-hover/composer:opacity-100' : 'opacity-100'
         )}
+        data-slot="composer-status-card"
         style={{ background: 'var(--composer-status-fill)' }}
       >
         {sections.map(section => (

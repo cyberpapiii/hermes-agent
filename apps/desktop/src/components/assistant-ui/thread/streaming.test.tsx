@@ -100,6 +100,14 @@ function userMessage(): ThreadMessage {
   } as ThreadMessage
 }
 
+function userMessageWithId(id: string, text: string): ThreadMessage {
+  return {
+    ...userMessage(),
+    id,
+    content: [{ type: 'text', text }]
+  } as ThreadMessage
+}
+
 function assistantMessage(text: string, running = true): ThreadMessage {
   return {
     id: 'assistant-1',
@@ -246,6 +254,83 @@ function assistantImageMessage(running = false): ThreadMessage {
   } as ThreadMessage
 }
 
+function assistantCompletedWorkAndReasoningMessage(): ThreadMessage {
+  return {
+    id: 'assistant-completed-work-reasoning-1',
+    role: 'assistant',
+    content: [
+      { type: 'reasoning', text: ' I should inspect the file first.', status: { type: 'complete' } },
+      {
+        type: 'tool-call',
+        toolCallId: 'tool-1',
+        toolName: 'read_file',
+        args: { path: 'src/example.ts' },
+        argsText: JSON.stringify({ path: 'src/example.ts' }),
+        result: 'file contents'
+      },
+      { type: 'text', text: 'Done. The file is fine.' }
+    ],
+    status: { type: 'complete', reason: 'stop' },
+    createdAt,
+    metadata: {
+      unstable_state: null,
+      unstable_annotations: [],
+      unstable_data: [],
+      steps: [],
+      custom: {}
+    }
+  } as ThreadMessage
+}
+
+function assistantCompletedWorkProgressTextMessage(): ThreadMessage {
+  return {
+    id: 'assistant-completed-work-progress-text-1',
+    role: 'assistant',
+    content: [
+      { type: 'text', text: 'Now I am checking cursors.' },
+      {
+        type: 'tool-call',
+        toolCallId: 'tool-1',
+        toolName: 'read_file',
+        args: { path: 'cursors.json' },
+        argsText: JSON.stringify({ path: 'cursors.json' }),
+        result: 'cursor contents'
+      },
+      { type: 'text', text: 'Pulse ran successfully. Verifying state next.' },
+      { type: 'text', text: 'Final answer stays visible.' }
+    ],
+    status: { type: 'complete', reason: 'stop' },
+    createdAt,
+    metadata: {
+      unstable_state: null,
+      unstable_annotations: [],
+      unstable_data: [],
+      steps: [],
+      custom: {}
+    }
+  } as ThreadMessage
+}
+
+function assistantMultiTextCompleteMessage(): ThreadMessage {
+  return {
+    id: 'assistant-multi-text-complete-1',
+    role: 'assistant',
+    content: [
+      { type: 'text', text: 'First visible paragraph.' },
+      { type: 'text', text: 'Second visible paragraph.' }
+    ],
+    status: { type: 'complete', reason: 'stop' },
+    createdAt,
+    metadata: {
+      unstable_state: null,
+      unstable_annotations: [],
+      unstable_data: [],
+      steps: [],
+      custom: {}
+    }
+  } as ThreadMessage
+}
+
 function StreamingHarness() {
   const [messages, setMessages] = useState<ThreadMessage[]>([userMessage()])
   const [isRunning, setIsRunning] = useState(true)
@@ -312,6 +397,38 @@ function MessageHarness({ message }: { message: ThreadMessage }) {
   )
 }
 
+function ActiveSplitTurnHarness() {
+  const runtime = useExternalStoreRuntime<ThreadMessage>({
+    messages: [userMessage(), assistantCompletedWorkAndReasoningMessage()],
+    isRunning: true,
+    onNew: async () => {}
+  })
+
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <Thread />
+    </AssistantRuntimeProvider>
+  )
+}
+
+function RunningThreadWithCompletedHistoryHarness() {
+  const runtime = useExternalStoreRuntime<ThreadMessage>({
+    messages: [
+      userMessageWithId('user-previous', 'Previous request'),
+      assistantCompletedWorkAndReasoningMessage(),
+      userMessageWithId('user-current', 'Current request')
+    ],
+    isRunning: true,
+    onNew: async () => {}
+  })
+
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <Thread loading="response" />
+    </AssistantRuntimeProvider>
+  )
+}
+
 function RunningMessageHarness({ message }: { message: ThreadMessage }) {
   const runtime = useExternalStoreRuntime<ThreadMessage>({
     messages: [message],
@@ -343,6 +460,20 @@ function ReasoningHarness() {
 function RunningReasoningHarness() {
   const runtime = useExternalStoreRuntime<ThreadMessage>({
     messages: [assistantReasoningMessage('```ts\nconst answer = 42\n', true)],
+    isRunning: true,
+    onNew: async () => {}
+  })
+
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <Thread />
+    </AssistantRuntimeProvider>
+  )
+}
+
+function RunningReasoningTextHarness() {
+  const runtime = useExternalStoreRuntime<ThreadMessage>({
+    messages: [assistantReasoningMessage(' Checking source coverage before answering.', true)],
     isRunning: true,
     onNew: async () => {}
   })
@@ -492,11 +623,23 @@ describe('assistant-ui streaming renderer', () => {
     expect(container.textContent).not.toContain('```ts')
   })
 
+  it('renders active reasoning text immediately inside the open thinking disclosure', () => {
+    const { container } = render(<RunningReasoningTextHarness />)
+    const ui = within(container)
+    const thinkingToggle = ui.getByRole('button', { name: /thinking/i })
+
+    expect(thinkingToggle.getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector('.thinking-preview')).toBeNull()
+    expect(container.querySelector('[data-slot="aui_reasoning-text"]')?.textContent).toBe(
+      'Checking source coverage before answering.'
+    )
+  })
+
   it('renders reasoning text without a leading token space', () => {
     const { container } = render(<ReasoningHarness />)
     const ui = within(container)
 
-    fireEvent.click(ui.getByRole('button', { name: /thinking/i }))
+    fireEvent.click(ui.getByRole('button', { name: /worked/i }))
 
     expect(container.querySelector('[data-slot="aui_reasoning-text"]')?.textContent).toBe(
       'The user is asking what this file is.'
@@ -515,6 +658,85 @@ describe('assistant-ui streaming renderer', () => {
     expect(reasoningParts.length).toBe(2)
     expect(reasoningParts[0]?.textContent).toBe('First thought.')
     expect(reasoningParts[1]?.textContent).toBe('Second thought.')
+  })
+
+  it('collapses completed reasoning and tool work into Worked before the final answer', () => {
+    const { container } = render(<MessageHarness message={assistantCompletedWorkAndReasoningMessage()} />)
+    const ui = within(container)
+
+    const worked = ui.getByRole('button', { name: /worked/i })
+
+    expect(worked.getAttribute('aria-expanded')).toBe('false')
+    expect(ui.queryByRole('button', { name: /thinking/i })).toBeNull()
+    expect(ui.queryByRole('button', { name: /read example\.ts/i })).toBeNull()
+    expect(container.textContent).toContain('Done. The file is fine.')
+
+    fireEvent.click(worked)
+
+    const thinking = ui.getByRole('button', { name: /thinking/i })
+    expect(thinking.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelector('[data-slot="aui_reasoning-text"]')).toBeNull()
+    expect(ui.getByRole('button', { name: /read example\.ts/i })).toBeTruthy()
+
+    fireEvent.click(thinking)
+
+    expect(container.querySelector('[data-slot="aui_reasoning-text"]')?.textContent).toBe(
+      'I should inspect the file first.'
+    )
+  })
+
+  it('keeps completed active-turn segments inline while the thread is still running', () => {
+    const { container } = render(<ActiveSplitTurnHarness />)
+    const ui = within(container)
+
+    expect(ui.queryByRole('button', { name: /worked/i })).toBeNull()
+
+    const thinking = ui.getByRole('button', { name: /thinking/i })
+    expect(thinking.getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector('[data-slot="aui_reasoning-text"]')?.textContent).toBe(
+      'I should inspect the file first.'
+    )
+    expect(ui.getByRole('button', { name: /read example\.ts/i })).toBeTruthy()
+  })
+
+  it('keeps older completed work collapsed while a newer turn is running', () => {
+    const { container } = render(<RunningThreadWithCompletedHistoryHarness />)
+    const ui = within(container)
+
+    const worked = ui.getByRole('button', { name: /worked/i })
+
+    expect(worked.getAttribute('aria-expanded')).toBe('false')
+    expect(ui.queryByRole('button', { name: /thinking/i })).toBeNull()
+    expect(ui.queryByRole('button', { name: /read example\.ts/i })).toBeNull()
+    expect(container.textContent).toContain('Current request')
+  })
+
+  it('collapses completed progress text into Worked while leaving the final answer visible', () => {
+    const { container } = render(<MessageHarness message={assistantCompletedWorkProgressTextMessage()} />)
+    const ui = within(container)
+
+    const worked = ui.getByRole('button', { name: /worked/i })
+
+    expect(worked.getAttribute('aria-expanded')).toBe('false')
+    expect(container.textContent).not.toContain('Now I am checking cursors.')
+    expect(container.textContent).not.toContain('Pulse ran successfully. Verifying state next.')
+    expect(container.textContent).toContain('Final answer stays visible.')
+
+    fireEvent.click(worked)
+
+    expect(container.querySelectorAll('[data-slot="aui_work-text"]').length).toBe(2)
+    expect(container.textContent).toContain('Now I am checking cursors.')
+    expect(container.textContent).toContain('Pulse ran successfully. Verifying state next.')
+    expect(ui.getByRole('button', { name: /read cursors\.json/i })).toBeTruthy()
+  })
+
+  it('does not collapse a plain completed assistant message with multiple text parts', () => {
+    const { container } = render(<MessageHarness message={assistantMultiTextCompleteMessage()} />)
+    const ui = within(container)
+
+    expect(ui.queryByRole('button', { name: /worked/i })).toBeNull()
+    expect(container.textContent).toContain('First visible paragraph.')
+    expect(container.textContent).toContain('Second visible paragraph.')
   })
 
   it('does not reopen an earlier completed thinking group when a later group is running', () => {

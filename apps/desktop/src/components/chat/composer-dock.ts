@@ -14,16 +14,22 @@ export const composerSurfaceGlass = cn(
   'transition-[background-color] duration-150 ease-out'
 )
 
-const composerDockEdge = (edge: 'bottom' | 'top') =>
+type ComposerDockEdge = 'bottom' | 'full' | 'top'
+
+const composerDockEdge = (edge: ComposerDockEdge) =>
   cn(
     'border border-transparent shadow-[var(--shadow-composer-surface)]',
-    edge === 'top' ? 'rounded-t-[1.375rem] border-b-0' : 'rounded-b-[1.375rem] border-t-0'
+    edge === 'full'
+      ? 'rounded-[1.375rem]'
+      : edge === 'top'
+        ? 'rounded-t-[1.375rem] border-b-0'
+        : 'rounded-b-[1.375rem] border-t-0'
   )
 
 /** Glassy docked card — the status stack / queue. Paints the SAME
  *  `--composer-fill` as the surface, so rest / scrolled / focused / drawer-open
  *  all match the composer by construction. */
-export const composerDockCard = (edge: 'bottom' | 'top' = 'top') =>
+export const composerDockCard = (edge: ComposerDockEdge = 'top') =>
   cn(composerDockEdge(edge), composerFill, composerSurfaceGlass)
 
 /** Floating composer panel skin — the `/`·`@`·`?` completion drawer and the
