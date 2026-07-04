@@ -64,7 +64,7 @@ export function PlatformAvatar({ className, platformId, platformName }: Platform
   const spec = PLATFORM_ICONS[platformId]
 
   const baseClass = cn(
-    'inline-grid size-6 shrink-0 place-items-center rounded-md text-[length:var(--conversation-caption-font-size)] font-medium',
+    'inline-grid size-6 shrink-0 place-items-center rounded-md text-caption font-medium',
     className
   )
 

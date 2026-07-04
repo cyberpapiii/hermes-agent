@@ -32,7 +32,7 @@ import { $sessions, sessionPinId } from '@/store/session'
 
 import { useRefreshHotkey } from '../hooks/use-refresh-hotkey'
 import { useRouteEnumParam } from '../hooks/use-route-enum-param'
-import { OverlayMain, OverlayNav, OverlaySplitLayout } from '../overlays/overlay-split-layout'
+import { OverlayMain, OverlayMainPane, OverlayNav, OverlaySplitLayout } from '../overlays/overlay-split-layout'
 import { OverlayView } from '../overlays/overlay-view'
 
 import { MaintenancePanel } from './maintenance'
@@ -48,6 +48,8 @@ const USAGE_PERIODS = [7, 30, 90] as const
 type UsagePeriod = (typeof USAGE_PERIODS)[number]
 
 interface CommandCenterViewProps {
+  /** When true, parent owns OverlayView chrome (desktop route shell). */
+  embedded?: boolean
   initialSection?: CommandCenterSection
   onClose: () => void
   onDeleteSession: (sessionId: string) => Promise<void>
@@ -113,9 +115,9 @@ function EmptyPanel({ action, description, title }: { action?: ReactNode; descri
     <div className="grid min-h-48 place-items-center px-6 text-center">
       <div>
         {title && (
-          <div className="text-[length:var(--conversation-text-font-size)] font-medium text-foreground">{title}</div>
+          <div className="text-chrome font-medium text-foreground">{title}</div>
         )}
-        <div className="mt-1 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
+        <div className="mt-1 text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
           {description}
         </div>
         {action && <div className="mt-3 flex justify-center">{action}</div>}
@@ -124,7 +126,13 @@ function EmptyPanel({ action, description, title }: { action?: ReactNode; descri
   )
 }
 
-export function CommandCenterView({ initialSection, onClose, onDeleteSession, onOpenSession }: CommandCenterViewProps) {
+export function CommandCenterView({
+  embedded = false,
+  initialSection,
+  onClose,
+  onDeleteSession,
+  onOpenSession
+}: CommandCenterViewProps) {
   const { t } = useI18n()
   const cc = t.commandCenter
   const sessions = useStore($sessions)
@@ -292,9 +300,8 @@ export function CommandCenterView({ initialSection, onClose, onDeleteSession, on
     [cc, refreshSystem]
   )
 
-  return (
-    <OverlayView closeLabel={cc.close} onClose={onClose}>
-      <OverlaySplitLayout>
+  const layout = (
+    <OverlaySplitLayout>
         <OverlayNav
           groups={SECTIONS.map(value => ({
             active: section === value,
@@ -313,13 +320,14 @@ export function CommandCenterView({ initialSection, onClose, onDeleteSession, on
         />
 
         <OverlayMain>
-          <header className="mb-4 flex items-center justify-between gap-3 max-[47.5rem]:mb-2">
+          <OverlayMainPane paneKey={section}>
+            <header className="mb-4 flex items-center justify-between gap-3 max-[47.5rem]:mb-2">
             {/* Redundant on narrow — the nav dropdown already names the section. */}
             <div className="min-w-0 max-[47.5rem]:hidden">
               <h2 className="text-[length:var(--conversation-text-font-size)] font-semibold text-foreground">
                 {cc.sections[section]}
               </h2>
-              <p className="mt-0.5 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
+              <p className="mt-0.5 text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
                 {cc.sectionDescriptions[section]}
               </p>
             </div>
@@ -359,10 +367,10 @@ export function CommandCenterView({ initialSection, onClose, onDeleteSession, on
                           onClick={() => onOpenSession(session.id)}
                           type="button"
                         >
-                          <div className="truncate text-[length:var(--conversation-text-font-size)] font-medium text-foreground">
+                          <div className="truncate text-chrome font-medium text-foreground">
                             {sessionTitle(session)}
                           </div>
-                          <div className="truncate text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+                          <div className="truncate text-caption text-(--ui-text-tertiary)">
                             {formatTimestamp(session.last_active || session.started_at)}
                           </div>
                         </button>
@@ -417,11 +425,11 @@ export function CommandCenterView({ initialSection, onClose, onDeleteSession, on
                               status.gateway_running ? 'bg-emerald-500' : 'bg-amber-500'
                             )}
                           />
-                          <span className="text-[length:var(--conversation-text-font-size)] font-medium text-foreground">
+                          <span className="text-chrome font-medium text-foreground">
                             {status.gateway_running ? cc.gatewayRunning : cc.gatewayStopped}
                           </span>
                         </div>
-                        <div className="mt-1 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+                        <div className="mt-1 text-caption text-(--ui-text-tertiary)">
                           {cc.hermesActiveSessions(status.version, status.active_sessions)}
                         </div>
                       </div>
@@ -435,7 +443,7 @@ export function CommandCenterView({ initialSection, onClose, onDeleteSession, on
                       </div>
                     </div>
                     {systemAction && (
-                      <div className="text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+                      <div className="text-caption text-(--ui-text-tertiary)">
                         {systemAction.name} ·{' '}
                         {systemAction.running
                           ? cc.actionRunning
@@ -479,7 +487,7 @@ export function CommandCenterView({ initialSection, onClose, onDeleteSession, on
                     />
                   </div>
                   {systemError && (
-                    <span className="inline-flex items-center gap-1 text-[length:var(--conversation-caption-font-size)] text-destructive">
+                    <span className="inline-flex items-center gap-1 text-caption text-destructive">
                       <AlertCircle className="size-3.5" />
                       {systemError}
                     </span>
@@ -493,8 +501,18 @@ export function CommandCenterView({ initialSection, onClose, onDeleteSession, on
               </div>
             </div>
           )}
+          </OverlayMainPane>
         </OverlayMain>
       </OverlaySplitLayout>
+  )
+
+  if (embedded) {
+    return layout
+  }
+
+  return (
+    <OverlayView closeLabel={cc.close} onClose={onClose}>
+      {layout}
     </OverlayView>
   )
 }
@@ -545,7 +563,7 @@ function UsagePanel({ error, loading, onRefresh, period, usage }: UsagePanelProp
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-2">
       {error && (
-        <span className="inline-flex items-center gap-1 text-[length:var(--conversation-caption-font-size)] text-destructive">
+        <span className="inline-flex items-center gap-1 text-caption text-destructive">
           <AlertCircle className="size-3.5" />
           {error}
         </span>
@@ -565,7 +583,7 @@ function UsagePanel({ error, loading, onRefresh, period, usage }: UsagePanelProp
           <span className="text-[0.625rem] font-medium uppercase tracking-[0.08em] text-(--ui-text-tertiary)">
             {cc.dailyTokens}
           </span>
-          <span className="flex items-center gap-3 text-[0.65rem] text-(--ui-text-tertiary)">
+          <span className="flex items-center gap-3 text-meta text-(--ui-text-tertiary)">
             <span className="inline-flex items-center gap-1">
               <span className="size-2 rounded-[1px] bg-[color:var(--dt-primary)]/60" /> {cc.input}
             </span>
@@ -575,7 +593,7 @@ function UsagePanel({ error, loading, onRefresh, period, usage }: UsagePanelProp
           </span>
         </div>
         {daily.length === 0 ? (
-          <div className="grid h-24 place-items-center text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+          <div className="grid h-24 place-items-center text-caption text-(--ui-text-tertiary)">
             {cc.noDailyActivity}
           </div>
         ) : (
@@ -650,7 +668,7 @@ function UsageList({
         {title}
       </div>
       {rows.length === 0 ? (
-        <div className="text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+        <div className="text-caption text-(--ui-text-tertiary)">
           {emptyLabel}
         </div>
       ) : (
@@ -658,7 +676,7 @@ function UsageList({
           {rows.map(row => (
             <li className="flex items-center justify-between gap-2 py-1.5" key={row.key}>
               <span className="min-w-0 truncate font-mono text-[0.7rem] text-foreground">{row.label}</span>
-              <span className="shrink-0 text-[0.65rem] text-(--ui-text-tertiary)">{row.value}</span>
+              <span className="shrink-0 text-meta text-(--ui-text-tertiary)">{row.value}</span>
             </li>
           ))}
         </ul>

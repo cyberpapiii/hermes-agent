@@ -83,7 +83,7 @@ export function KeysSettings({ view }: KeysSettingsProps) {
       ))}
 
       {visible.length === 0 && (
-        <div className="rounded-lg border border-dashed border-(--ui-stroke-tertiary) px-4 py-8 text-center text-[length:var(--conversation-caption-font-size)] text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-(--ui-stroke-tertiary) px-4 py-8 text-center text-caption text-muted-foreground">
           {t.settings.keys.empty}
         </div>
       )}

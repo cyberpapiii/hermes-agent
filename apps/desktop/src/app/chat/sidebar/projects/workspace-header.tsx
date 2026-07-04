@@ -67,7 +67,7 @@ export function WorkspaceAddButton({ label, onClick }: { label: string; onClick:
   return (
     <button
       aria-label={label}
-      className="grid size-4 shrink-0 place-items-center rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-quaternary) opacity-0 transition-opacity hover:bg-(--ui-control-hover-background) hover:text-foreground group-hover/workspace:opacity-100"
+      className="grid size-4 shrink-0 place-items-center rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-quaternary) opacity-0 transition-opacity hover:bg-(--chrome-action-hover) hover:text-foreground group-hover/workspace:opacity-100"
       onClick={onClick}
       type="button"
     >
@@ -92,7 +92,7 @@ export function WorkspaceShowMoreButton({
   return (
     <button
       aria-label={text}
-      className="ml-auto grid size-5 place-items-center rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-tertiary) transition-colors hover:bg-(--ui-control-hover-background) hover:text-foreground"
+      className="ml-auto grid size-5 place-items-center rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-tertiary) transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground"
       onClick={onClick}
       type="button"
     >
@@ -113,7 +113,7 @@ export function WorkspaceMenu({ path, onRemove }: { path: null | string; onRemov
       <DropdownMenuTrigger asChild>
         <button
           aria-label={p.menu}
-          className="grid size-4 shrink-0 place-items-center rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-quaternary) opacity-0 transition-opacity hover:bg-(--ui-control-hover-background) hover:text-foreground group-hover/workspace:opacity-100 data-[state=open]:opacity-100"
+          className="grid size-4 shrink-0 place-items-center rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-quaternary) opacity-0 transition-opacity hover:bg-(--chrome-action-hover) hover:text-foreground group-hover/workspace:opacity-100 data-[state=open]:opacity-100"
           onClick={event => event.stopPropagation()}
           type="button"
         >
@@ -234,7 +234,7 @@ export function StartWorkButton({ repoPath, onStarted }: { repoPath: string; onS
     <>
       <button
         aria-label={p.startWork}
-        className="grid size-4 shrink-0 place-items-center rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-quaternary) opacity-0 transition-opacity hover:bg-(--ui-control-hover-background) hover:text-foreground group-hover/section:opacity-100 focus-visible:opacity-100"
+        className="grid size-4 shrink-0 place-items-center rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-quaternary) opacity-0 transition-opacity hover:bg-(--chrome-action-hover) hover:text-foreground group-hover/section:opacity-100 focus-visible:opacity-100"
         onClick={() => {
           setConvertMode(false)
           setName('')
@@ -360,7 +360,7 @@ export function WorkspaceHeader({
   return (
     <div
       className={cn(
-        'group/workspace flex min-h-6 items-center gap-1 px-2 pt-1 text-[0.6875rem]',
+        'group/workspace flex min-h-6 items-center gap-1 px-2 pt-1 text-meta',
         emphasis ? 'font-semibold text-(--ui-text-secondary)' : 'font-medium text-(--ui-text-tertiary)'
       )}
     >

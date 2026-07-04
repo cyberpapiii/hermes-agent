@@ -8,6 +8,7 @@ import { useI18n } from '@/i18n'
 import { chatMessageText } from '@/lib/chat-messages'
 import { DATA_IMAGE_URL_RE } from '@/lib/embedded-images'
 import { triggerHaptic } from '@/lib/haptics'
+import { markStartup } from '@/lib/startup-metrics'
 import { cn } from '@/lib/utils'
 import { $composerAttachments } from '@/store/composer'
 import { browseBackward, browseForward, deriveUserHistory, isBrowsingHistory } from '@/store/composer-input-history'
@@ -131,6 +132,16 @@ export function ChatBar({
   const reconnecting = gatewayState === 'closed' || gatewayState === 'error'
   const inputDisabled = disabled && !reconnecting
 
+  useEffect(() => {
+    markStartup('composer_ready')
+  }, [])
+
+  useEffect(() => {
+    if (gatewayState === 'open') {
+      markStartup('gateway_open')
+    }
+  }, [gatewayState])
+
   // The draft engine — detached source of truth (DOM + draftRef + edge
   // selectors); typing never re-renders the chrome. ChatBar owns `queueEditRef`
   // and threads it in so the draft↔queue coupling is an explicit dep, not a tangle.
@@ -189,6 +200,7 @@ export function ChatBar({
   const statusStackVisible = queuedPrompts.length > 0 || statusPresent
 
   const { stacked } = useComposerMetrics({ composerRef, composerSurfaceRef, editorRef, poppedOut })
+  const layoutStacked = !poppedOut || stacked
   const hasComposerPayload = hasText || attachments.length > 0
   const canSubmit = busy || hasComposerPayload
   const busyAction = busy && hasComposerPayload ? 'queue' : 'stop'
@@ -715,7 +727,7 @@ export function ChatBar({
         autoCorrect="off"
         className={cn(
           'min-h-(--composer-input-min-height) max-h-(--composer-input-max-height) cursor-text overflow-y-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere] bg-transparent pb-1 pr-1 pt-1 leading-normal text-foreground outline-none disabled:cursor-not-allowed',
-          'empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/60',
+          'empty:before:content-[attr(data-placeholder)]',
           '**:data-ref-text:cursor-default',
           layoutStacked && 'pl-1',
           layoutStacked ? 'w-full' : 'min-w-(--composer-input-inline-min-width) flex-1'
@@ -856,30 +868,6 @@ export function ChatBar({
               onPick={replaceTriggerWithChip}
             />
           )}
-          {/* Session-scoped status stack (todos, subagents, background tasks,
-              queue). Out of flow so it never inflates the composer's measured
-              height; it overlays the chat instead of pushing it, and publishes
-              its own --status-stack-measured-height so the thread's clearance
-              accounts for it. Collapses to nothing when every status is empty. */}
-          <ComposerStatusStack
-            queue={
-              activeQueueSessionKey && queuedPrompts.length > 0 ? (
-                <QueuePanel
-                  busy={busy}
-                  editingId={queueEdit?.entryId ?? null}
-                  entries={queuedPrompts}
-                  onDelete={id => {
-                    if (removeQueuedPrompt(activeQueueSessionKey, id) && queueEdit?.entryId === id) {
-                      exitQueuedEdit('cancel')
-                    }
-                  }}
-                  onEdit={beginQueuedEdit}
-                  onSendNow={id => void sendQueuedNow(id)}
-                />
-              ) : null
-            }
-            sessionId={statusSessionId}
-          />
           {!poppedOut && (
             <div
               className="pointer-events-none absolute inset-0 rounded-[inherit]"
@@ -901,6 +889,27 @@ export function ChatBar({
             />
           )}
           <div className="relative w-full rounded-[inherit]">
+            {/* Anchored to the composer surface top (not the root's pt-2 band) so
+                status cards tuck under the surface lip instead of floating above. */}
+            <ComposerStatusStack
+              queue={
+                activeQueueSessionKey && queuedPrompts.length > 0 ? (
+                  <QueuePanel
+                    busy={busy}
+                    editingId={queueEdit?.entryId ?? null}
+                    entries={queuedPrompts}
+                    onDelete={id => {
+                      if (removeQueuedPrompt(activeQueueSessionKey, id) && queueEdit?.entryId === id) {
+                        exitQueuedEdit('cancel')
+                      }
+                    }}
+                    onEdit={beginQueuedEdit}
+                    onSendNow={id => void sendQueuedNow(id)}
+                  />
+                ) : null
+              }
+              sessionId={statusSessionId}
+            />
             <div
               className={cn(
                 'group/composer-surface relative z-4 isolate grid grid-rows-[auto_1fr] overflow-hidden rounded-[inherit] border border-transparent',
@@ -918,7 +927,11 @@ export function ChatBar({
                   composerSurfaceGlass
                 )}
               />
+              {/* hideRow: the branch/diff readout lives in the statusbar now
+                  (Codex-style clean composer); this mount only keeps the
+                  worktree dialog + global ⌘⇧B hotkey working. */}
               <CodingStatusRow
+                hideRow
                 onBranchOff={handleBranchOff}
                 onConvertBranch={handleConvertBranch}
                 onListBranches={handleListBranches}
@@ -972,14 +985,16 @@ export function ChatBar({
                 >
                   <div
                     className={cn(
-                      'flex [grid-area:menu]',
-                      layoutStacked ? 'items-center self-center pl-1' : 'translate-y-[3px] items-start self-start'
+                      'flex h-(--composer-control-primary-size) [grid-area:menu]',
+                      layoutStacked ? 'items-center self-center' : 'translate-y-[3px] items-start self-start'
                     )}
                   >
                     {contextMenu}
                   </div>
                   <div className="min-w-0 [grid-area:input]">{input}</div>
-                  <div className="flex items-center justify-end [grid-area:controls]">{controls}</div>
+                  <div className="flex h-(--composer-control-primary-size) items-center justify-end [grid-area:controls]">
+                    {controls}
+                  </div>
                 </div>
               </div>
             </div>

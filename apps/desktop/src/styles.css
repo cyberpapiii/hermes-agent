@@ -68,6 +68,24 @@
   --font-sans: var(--dt-font-sans);
   --font-mono: var(--dt-font-mono);
 
+  /* Shared app type scale — tweak the :root vars, everything follows. */
+  --text-micro: var(--ui-micro-font-size);
+  --text-micro--line-height: var(--ui-micro-line-height);
+  --text-meta: var(--ui-meta-font-size);
+  --text-meta--line-height: var(--ui-meta-line-height);
+  --text-chrome: var(--ui-chrome-font-size);
+  --text-chrome--line-height: var(--ui-chrome-line-height);
+  --text-body: var(--conversation-text-font-size);
+  --text-body--line-height: var(--conversation-line-height);
+  --text-tool: var(--conversation-tool-font-size);
+  --text-tool--line-height: var(--conversation-line-height);
+  --text-caption: var(--conversation-caption-font-size);
+  --text-caption--line-height: var(--conversation-caption-line-height);
+  --text-xs: var(--ui-meta-font-size);
+  --text-xs--line-height: var(--ui-meta-line-height);
+  --text-sm: var(--ui-chrome-font-size);
+  --text-sm--line-height: var(--ui-chrome-line-height);
+
   --spacing-mul: var(--dt-spacing-mul, 1);
 
   --radius-xs: calc(var(--radius-scalar) * 0.125rem);
@@ -115,9 +133,21 @@
   --overlay-divider: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
   --overlay-surface: color-mix(in srgb, var(--ui-bg-elevated) 96%, transparent);
   --overlay-surface-soft: color-mix(in srgb, var(--ui-bg-elevated) 92%, transparent);
+  /* Opaque scrim — no backdrop-filter (full-screen blur is costly in Electron). */
+  --overlay-scrim: rgb(0 0 0 / 0.4);
+  /* Staggered open: panel leads, scrim follows. Close reverses (scrim first). */
+  --overlay-view-panel-enter-ms: 160ms;
+  --overlay-view-panel-exit-ms: 130ms;
+  --overlay-view-backdrop-enter-ms: 260ms;
+  --overlay-view-backdrop-exit-ms: 240ms;
+  --overlay-view-backdrop-enter-delay: 85ms;
+  --overlay-view-panel-exit-delay: 70ms;
+  --overlay-view-pane-ms: 80ms;
   --statusbar-height: 2rem;
   --statusbar-item-height: 1.25rem;
-  --statusbar-item-gap: 0.25rem;
+  --statusbar-item-gap: 0.375rem;
+  /* One icon step for whole strip — meta (12px) reads clearer than micro (11px) in a 20px row. */
+  --statusbar-icon-size: var(--ui-icon-meta-size);
   --statusbar-text: color-mix(in srgb, var(--ui-text-tertiary) 62%, transparent);
   --statusbar-detail-text: color-mix(in srgb, var(--ui-text-tertiary) 52%, transparent);
   --statusbar-hover-text: color-mix(in srgb, var(--ui-text-secondary) 82%, transparent);
@@ -127,6 +157,22 @@
   --composer-surface-outline: color-mix(in srgb, var(--ui-text-primary) 2.5%, transparent);
   --composer-surface-outline-strong: color-mix(in srgb, var(--ui-text-primary) 4%, transparent);
   --composer-divider: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
+  --composer-placeholder-text: var(--ui-text-quaternary);
+  /* Liquid-glass rim material for the composer — top specular, bottom shade,
+     hairline edge. Kept separate from overlay rings so the composer can stay
+     softer than dialog chrome without the old “bright halo” double stroke. */
+  --composer-rim-highlight: color-mix(in srgb, #fff 8%, transparent);
+  --composer-rim-shade: color-mix(in srgb, #000 4%, transparent);
+  --composer-rim-edge: color-mix(in srgb, var(--ui-text-primary) 3.25%, transparent);
+  --composer-rim-edge-strong: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
+  --composer-rim-gradient:
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, #fff 12%, transparent) 0%,
+      color-mix(in srgb, var(--ui-text-primary) 4.5%, transparent) 24%,
+      color-mix(in srgb, var(--ui-text-primary) 2%, transparent) 58%,
+      color-mix(in srgb, #000 5%, transparent) 100%
+    );
   --message-surface-outline: color-mix(in srgb, var(--ui-text-primary) 4.5%, transparent);
   --message-surface-outline-strong: color-mix(in srgb, var(--ui-text-primary) 7%, transparent);
   --message-panel-outline: color-mix(in srgb, var(--ui-text-primary) 4%, transparent);
@@ -138,23 +184,23 @@
   --scrollbar-thumb-hover: color-mix(in srgb, var(--dt-foreground) 30%, transparent);
   --scrollbar-portal-thumb: color-mix(in srgb, var(--dt-foreground) 18%, transparent);
   --scrollbar-portal-thumb-hover: color-mix(in srgb, var(--dt-foreground) 32%, transparent);
-  --shadow-surface-soft:
-    0 0 0 1px var(--surface-soft-outline),
-    0 0.0625rem 0.125rem color-mix(in srgb, #fff 6%, transparent) inset,
-    0 1rem 2.25rem -1.875rem color-mix(in srgb, #000 48%, transparent);
-  --shadow-overlay-flat:
-    0 0 0 1px var(--surface-soft-outline),
-    0 1rem 2.25rem -1.875rem color-mix(in srgb, #000 48%, transparent);
-  --shadow-surface-soft-strong:
-    0 0 0 1px var(--surface-soft-outline-strong),
-    0 0.0625rem 0.125rem color-mix(in srgb, #fff 6%, transparent) inset,
-    0 1rem 2.25rem -1.875rem color-mix(in srgb, #000 48%, transparent);
+  /* No outline ring / inset highlight on overlays — Codex-style: elevated
+     fill + drop shadow define the edge; the 1px light ring read as a halo. */
+  --shadow-surface-soft: 0 1rem 2.25rem -1.5rem color-mix(in srgb, #000 55%, transparent);
+  --shadow-overlay-flat: 0 1rem 2.25rem -1.5rem color-mix(in srgb, #000 55%, transparent);
+  --shadow-surface-soft-strong: 0 1rem 2.25rem -1.5rem color-mix(in srgb, #000 62%, transparent);
+  /* Composer elevation: inset specular + contact shadow — rim stroke lives on
+     `[data-slot='composer-surface']::after` so edge reads as one material. */
   --shadow-composer-surface:
-    0 0 0 1px var(--composer-surface-outline),
-    0 0.875rem 1.75rem -1.625rem color-mix(in srgb, #000 12%, transparent);
+    inset 0 1px 0 var(--composer-rim-highlight),
+    inset 0 -1px 0 var(--composer-rim-shade),
+    0 0.125rem 0.375rem -0.125rem color-mix(in srgb, #000 9%, transparent),
+    0 0.875rem 1.625rem -1.25rem color-mix(in srgb, #000 13%, transparent);
   --shadow-composer-surface-strong:
-    0 0 0 1px var(--composer-surface-outline-strong),
-    0 0.875rem 1.75rem -1.625rem color-mix(in srgb, #000 16%, transparent);
+    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
+    inset 0 -1px 0 var(--composer-rim-shade),
+    0 0.125rem 0.5rem -0.125rem color-mix(in srgb, #000 11%, transparent),
+    0 0.875rem 1.75rem -1.125rem color-mix(in srgb, #000 17%, transparent);
   --shadow-message-surface:
     0 0 0 1px var(--message-surface-outline),
     0 0.875rem 1.875rem -1.75rem color-mix(in srgb, #000 42%, transparent);
@@ -200,14 +246,18 @@
     --theme-fill-tertiary-accent-mix: 8%;
     --theme-fill-quaternary-accent-mix: 5%;
     --theme-fill-quinary-accent-mix: 3%;
-    --theme-stroke-primary-accent-mix: 24%;
-    --theme-stroke-secondary-accent-mix: 16%;
-    --theme-stroke-tertiary-accent-mix: 10%;
-    --theme-stroke-quaternary-accent-mix: 6%;
-    --theme-row-hover-accent-mix: 4%;
-    --theme-row-active-accent-mix: 8%;
-    --theme-control-hover-accent-mix: 6%;
-    --theme-control-active-accent-mix: 8%;
+    /* Hairlines/dividers use neutral foreground tints — NOT --ui-accent. Accent
+       mixes read amber on warm skins (midground = brand gold). */
+    --theme-stroke-primary-base-mix: 10%;
+    --theme-stroke-secondary-base-mix: 7.5%;
+    --theme-stroke-tertiary-base-mix: 5%;
+    --theme-stroke-quaternary-base-mix: 3%;
+    /* Row/control hovers use neutral foreground tints — NOT --ui-accent. Themes
+       can still override via surfaceColors.rowHover / rowActive → --dt-row-*-background. */
+    --theme-row-hover-base-mix: 3%;
+    --theme-row-active-base-mix: 5%;
+    --theme-control-hover-base-mix: 4%;
+    --theme-control-active-base-mix: 6%;
 
     --ui-base: var(--theme-foreground);
     --ui-accent: var(--theme-midground);
@@ -273,29 +323,21 @@
     );
     --ui-row-hover-background: var(
       --dt-row-hover-background,
-      color-mix(
-        in srgb,
-        var(--ui-accent) var(--theme-row-hover-accent-mix),
-        color-mix(in srgb, var(--ui-base) 3%, transparent)
-      )
+      color-mix(in srgb, var(--ui-base) var(--theme-row-hover-base-mix), transparent)
     );
     --ui-row-active-background: var(
       --dt-row-active-background,
-      color-mix(
-        in srgb,
-        var(--ui-accent) var(--theme-row-active-accent-mix),
-        color-mix(in srgb, var(--ui-base) 5%, transparent)
-      )
+      color-mix(in srgb, var(--ui-base) var(--theme-row-active-base-mix), transparent)
     );
     --ui-control-hover-background: color-mix(
       in srgb,
-      var(--ui-accent) var(--theme-control-hover-accent-mix),
-      color-mix(in srgb, var(--ui-base) 4%, transparent)
+      var(--ui-base) var(--theme-control-hover-base-mix),
+      transparent
     );
     --ui-control-active-background: color-mix(
       in srgb,
-      var(--ui-accent) var(--theme-control-active-accent-mix),
-      color-mix(in srgb, var(--ui-base) 5%, transparent)
+      var(--ui-base) var(--theme-control-active-base-mix),
+      transparent
     );
     --ui-text-primary: color-mix(in srgb, var(--ui-base) 94%, transparent);
     --ui-text-secondary: color-mix(in srgb, var(--ui-base) 74%, transparent);
@@ -303,26 +345,26 @@
     --ui-text-quaternary: color-mix(in srgb, var(--ui-base) 36%, transparent);
     --ui-stroke-primary: color-mix(
       in srgb,
-      var(--ui-accent) var(--theme-stroke-primary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 10%, transparent)
+      var(--ui-base) var(--theme-stroke-primary-base-mix),
+      transparent
     );
     --ui-stroke-secondary: color-mix(
       in srgb,
-      var(--ui-accent) var(--theme-stroke-secondary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 7%, transparent)
+      var(--ui-base) var(--theme-stroke-secondary-base-mix),
+      transparent
     );
     --ui-stroke-tertiary: color-mix(
       in srgb,
-      var(--ui-accent) var(--theme-stroke-tertiary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 5%, transparent)
+      var(--ui-base) var(--theme-stroke-tertiary-base-mix),
+      transparent
     );
     --ui-stroke-quaternary: color-mix(
       in srgb,
-      var(--ui-accent) var(--theme-stroke-quaternary-accent-mix),
-      color-mix(in srgb, var(--ui-base) 3%, transparent)
+      var(--ui-base) var(--theme-stroke-quaternary-base-mix),
+      transparent
     );
-    --ui-sash-hover-border: color-mix(in srgb, var(--ui-accent) 18%, var(--ui-stroke-tertiary));
-    --ui-sash-hover-background: color-mix(in srgb, var(--ui-accent) 6%, transparent);
+    --ui-sash-hover-border: var(--ui-stroke-secondary);
+    --ui-sash-hover-background: color-mix(in srgb, var(--ui-base) 4%, transparent);
     --ui-surface-background: var(--ui-bg-editor);
     --ui-chat-surface-background: var(--ui-bg-chrome);
     --ui-sidebar-surface-background: var(--ui-chat-surface-background);
@@ -402,11 +444,25 @@
 
     --composer-shell-pad-block-end: 0.5rem;
     --message-text-indent: 0.75rem;
-    --conversation-text-font-size: 0.8125rem;
-    --conversation-tool-font-size: 0.6875rem;
-    --conversation-caption-font-size: 0.75rem;
-    --conversation-line-height: 1.125rem;
-    --conversation-caption-line-height: 1rem;
+    /* Type ladder (fixed rem — product register). One step ≈ 1.125×.
+       micro  11px — statusbar, kbd, badges (quiet chrome)
+       meta   12px — counts, timestamps, tertiary labels
+       chrome 13px — sidebar, settings, menus, tool rows, app body default
+       body   14px — chat prose + composer input only */
+    --ui-icon-micro-size: 0.6875rem;
+    --ui-icon-meta-size: 0.75rem;
+    --ui-icon-chrome-size: 0.8125rem;
+    --ui-micro-font-size: 0.6875rem;
+    --ui-micro-line-height: 0.875rem;
+    --ui-meta-font-size: 0.75rem;
+    --ui-meta-line-height: 1rem;
+    --ui-chrome-font-size: 0.8125rem;
+    --ui-chrome-line-height: 1.125rem;
+    --conversation-text-font-size: 0.875rem;
+    --conversation-tool-font-size: 0.8125rem;
+    --conversation-caption-font-size: 0.8125rem;
+    --conversation-line-height: 1.375rem;
+    --conversation-caption-line-height: 1.125rem;
     --conversation-turn-gap: 0.375rem;
     /* Gap between top-level turn blocks (prose ↔ tools ↔ thinking) — enough air
        that scaffolding reads as separate from the reply, not crammed into it. */
@@ -429,7 +485,8 @@
     --composer-width: 48.75rem;
     --composer-control-size: 1.75rem;
     --composer-control-primary-size: 2rem;
-    --composer-control-gap: 0.3125rem;
+    --composer-control-gap: 0.375rem;
+    --composer-control-primary-gap: 0.625rem;
     --composer-row-gap: 0.4375rem;
     --composer-ring-strength: 1;
     --composer-surface-pad-x: 0.9375rem;
@@ -459,12 +516,15 @@
     --sidebar-foreground: var(--dt-foreground);
     --sidebar-primary: var(--dt-primary);
     --sidebar-primary-foreground: var(--dt-primary-foreground);
-    --sidebar-accent: var(--ui-control-active-background);
+    --sidebar-accent: var(--chrome-row-hover);
     --sidebar-accent-foreground: var(--dt-accent-foreground);
     --sidebar-border: var(--dt-sidebar-border);
     --sidebar-ring: var(--dt-ring);
     --sidebar-edge-border: color-mix(in srgb, var(--ui-base) 7.5%, transparent);
+    --chrome-row-hover: var(--ui-row-hover-background);
+    --chrome-row-active: var(--ui-row-active-background);
     --chrome-action-hover: var(--ui-control-hover-background);
+    --chrome-action-active: var(--ui-control-active-background);
 
     --midground: var(--dt-midground);
     --background: var(--dt-background);
@@ -492,7 +552,23 @@
     --ui-cyan: #6f9ba6;
 
     --sidebar-edge-border: color-mix(in srgb, var(--ui-base) 12%, transparent);
+    --theme-stroke-primary-base-mix: 14%;
+    --theme-stroke-secondary-base-mix: 12%;
+    --theme-stroke-tertiary-base-mix: 8%;
+    --theme-stroke-quaternary-base-mix: 5%;
     --composer-ring-strength: 1.3;
+    --composer-rim-highlight: color-mix(in srgb, #fff 5%, transparent);
+    --composer-rim-shade: color-mix(in srgb, #000 7%, transparent);
+    --composer-rim-edge: color-mix(in srgb, var(--ui-text-primary) 4%, transparent);
+    --composer-rim-edge-strong: color-mix(in srgb, var(--ui-text-primary) 6.5%, transparent);
+    --composer-rim-gradient:
+      linear-gradient(
+        168deg,
+        color-mix(in srgb, #fff 7%, transparent) 0%,
+        color-mix(in srgb, var(--ui-text-primary) 5%, transparent) 24%,
+        color-mix(in srgb, var(--ui-text-primary) 2.5%, transparent) 58%,
+        color-mix(in srgb, #000 8%, transparent) 100%
+      );
     --backdrop-invert-mul: 0;
     /* Dark mode: a dark card needs a stronger black inset to show the recess. */
     --dt-input-inset: inset 0 1px 1px color-mix(in srgb, #000 38%, transparent);
@@ -528,8 +604,8 @@
     background: var(--ui-chat-surface-background);
     color: var(--dt-foreground);
     font-family: var(--dt-font-sans);
-    font-size: 0.8125rem;
-    line-height: var(--dt-line-height, 1.55);
+    font-size: var(--ui-chrome-font-size);
+    line-height: var(--ui-chrome-line-height);
     letter-spacing: var(--dt-letter-spacing, 0);
     -webkit-user-select: none;
     user-select: none;
@@ -811,10 +887,15 @@ button {
   -webkit-backdrop-filter: blur(0.75rem) saturate(1.08);
 }
 
-[data-slot='dropdown-menu-item']:focus,
+[data-slot='dropdown-menu-item']:focus:not([data-variant='destructive']),
 [data-slot='dropdown-menu-checkbox-item']:focus,
-[data-slot='dropdown-menu-radio-item']:focus {
-  background: var(--ui-bg-tertiary);
+[data-slot='dropdown-menu-radio-item']:focus,
+[data-slot='dropdown-menu-sub-trigger']:focus,
+[data-slot='dropdown-menu-sub-trigger'][data-state='open'],
+[data-slot='context-menu-item']:focus:not([data-variant='destructive']),
+[data-slot='context-menu-sub-trigger']:focus,
+[data-slot='context-menu-sub-trigger'][data-state='open'] {
+  background: var(--chrome-action-active);
   color: var(--ui-text-primary);
 }
 
@@ -1120,8 +1201,8 @@ text-* variant utilities. */ .btn-arc {
   max-width: 34rem;
   margin-inline: auto;
   color: var(--ui-text-tertiary);
-  font-size: 0.875rem;
-  line-height: 1.45;
+  font-size: var(--ui-chrome-font-size);
+  line-height: var(--ui-chrome-line-height);
 }
 
 .fit-text {
@@ -1171,6 +1252,7 @@ text-* variant utilities. */ .btn-arc {
 }
 
 [data-slot='composer-root'] {
+  --composer-dock-radius: 1.5rem;
   /* +10px width compensates the 5px side padding so the visible surface keeps
      its exact width/position — the inline padding is just transparent grab space
      for the peel-out drag, matching the floating composer's 5px platform. */
@@ -1237,14 +1319,68 @@ text-* variant utilities. */ .btn-arc {
     border-color 150ms ease-out;
 }
 
+/* Gradient hairline rim — liquid-glass edge without a flat halo stroke. */
+[data-slot='composer-surface']::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--composer-rim-gradient);
+  opacity: 0.82;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 150ms ease-out;
+}
+
 [data-slot='composer-root']:focus-within [data-slot='composer-surface'] {
   box-shadow: var(--shadow-composer-surface-strong);
 }
 
+[data-slot='composer-root']:focus-within [data-slot='composer-surface']::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='composer-surface'],
+  [data-slot='composer-surface']::after {
+    transition-duration: 0.01ms;
+  }
+}
+
 .composer-fallback-surface {
+  position: relative;
   border-width: 0 !important;
   border-color: transparent !important;
   box-shadow: var(--shadow-composer-surface);
+}
+
+.composer-fallback-surface::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--composer-rim-gradient);
+  opacity: 0.82;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
 }
 
 [data-slot='composer-fade'] {
@@ -1253,25 +1389,66 @@ text-* variant utilities. */ .btn-arc {
 
 [data-slot='composer-rich-input'] {
   color: var(--ui-text-primary);
-  font-size: 0.8125rem;
+  font-size: var(--conversation-text-font-size);
+  line-height: var(--conversation-line-height);
 }
 
 [data-slot='composer-rich-input']:empty::before {
-  color: var(--ui-text-tertiary) !important;
+  color: var(--composer-placeholder-text) !important;
 }
 
+[data-slot='composer-controls'] [data-slot='button'] {
+  vertical-align: middle;
+}
+
+[data-slot='composer-controls'] [data-slot='button'] svg,
+[data-slot='composer-controls'] [data-slot='button'] .codicon {
+  display: block;
+}
+
+/* Statusbar: one optical size for SVG + codicon glyphs, shared vertical center. */
+[data-slot='statusbar'] [data-statusbar-item] {
+  align-items: center;
+}
+
+[data-slot='statusbar'] [data-statusbar-icon] {
+  line-height: 0;
+}
+
+[data-slot='statusbar'] [data-statusbar-icon] svg {
+  display: block;
+  width: var(--statusbar-icon-size);
+  height: var(--statusbar-icon-size);
+}
+
+[data-slot='statusbar'] [data-statusbar-icon] .codicon {
+  display: block;
+  width: var(--statusbar-icon-size);
+  height: var(--statusbar-icon-size);
+  font-size: var(--statusbar-icon-size);
+  line-height: var(--statusbar-icon-size);
+  text-align: center;
+}
+
+[data-slot='statusbar'] [data-statusbar-icon] [role='status'] {
+  width: var(--statusbar-icon-size);
+  height: var(--statusbar-icon-size);
+  font-size: var(--statusbar-icon-size);
+  line-height: var(--statusbar-icon-size);
+}
+
+[data-slot='statusbar'] [data-slot='diff-count'] {
+  font-size: var(--ui-micro-font-size);
+  line-height: var(--ui-micro-line-height);
+}
+
+/* User bubbles read as a quiet tint, Codex-style: no outline ring, no drop
+   shadow, no hover emphasis — the fill alone separates them from the page. */
 [data-slot='aui_user-message-root'] .composer-human-message {
   border: 0 !important;
   border-radius: var(--message-surface-radius);
-  box-shadow: var(--shadow-message-surface);
-  transition:
-    background-color 150ms ease-out,
-    box-shadow 150ms ease-out;
-}
-
-[data-slot='aui_user-message-root'] .composer-human-message:hover,
-[data-slot='aui_user-message-root'] .composer-human-message:focus-visible {
-  box-shadow: var(--shadow-message-surface-strong);
+  box-shadow: none;
+  transition: background-color 150ms ease-out;
 }
 
 [data-slot='aui_user-fence'],
@@ -1318,7 +1495,7 @@ text-* variant utilities. */ .btn-arc {
 }
 
 [data-slot='composer-root'] {
-  --composer-fill: var(--dt-composer-fill, color-mix(in srgb, var(--dt-card) 72%, transparent));
+  --composer-fill: var(--dt-composer-fill, color-mix(in srgb, var(--dt-card) 66%, transparent));
   --composer-status-fill: color-mix(in srgb, var(--composer-fill) 92%, #000 8%);
 }
 
@@ -1327,8 +1504,172 @@ text-* variant utilities. */ .btn-arc {
   --composer-status-fill: color-mix(in srgb, var(--composer-fill) 92%, #000 8%);
 }
 
+/* Status stack — lip card overlaps the composer surface for a deck effect; inner
+   padding lifts scroll content above the tucked zone (background only). Lip bottom
+   radius mirrors the composer's top curve so square ears don't peek past rounded
+   corners; tuck depth pulls the lip under the composer fill. */
+[data-slot='composer-status-stack'] {
+  --composer-status-tuck: 1rem;
+  --composer-status-clearance: 0.375rem;
+}
+
+[data-slot='composer-status-card'] {
+  --status-card-rest-scale: 1;
+  background: var(--composer-status-fill);
+  box-shadow: var(--shadow-composer-surface);
+  transform-origin: bottom center;
+  animation: composer-status-card-enter 220ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+[data-slot='composer-status-card'].composer-status-card--lip {
+  position: relative;
+  margin-bottom: calc(var(--composer-status-tuck) * -1);
+  padding-bottom: var(--composer-status-tuck);
+  border-bottom-left-radius: var(--composer-dock-radius);
+  border-bottom-right-radius: var(--composer-dock-radius);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+[data-slot='composer-status-card-body'] {
+  position: relative;
+  z-index: 1;
+}
+
+[data-slot='composer-status-card'].composer-status-card--lip [data-slot='composer-status-card-body'] {
+  padding-bottom: var(--composer-status-clearance);
+  scroll-padding-bottom: var(--composer-status-clearance);
+}
+
+[data-slot='composer-status-card'][data-stack-depth='1'] {
+  --status-card-rest-scale: 0.994;
+}
+
+[data-slot='composer-status-card'][data-stack-depth='2'] {
+  --status-card-rest-scale: 0.988;
+}
+
+[data-slot='composer-status-card'][data-stack-depth='3'],
+[data-slot='composer-status-card'][data-stack-depth='4'],
+[data-slot='composer-status-card'][data-stack-depth='5'] {
+  --status-card-rest-scale: 0.982;
+}
+
+@keyframes composer-status-card-enter {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+    scale: 0.97;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: var(--status-card-rest-scale);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='composer-status-card'] {
+    animation: none;
+  }
+}
+
+/* Overlay windows — panel slides on open; scrim is instant so chat never bleeds
+   through. Close fades scrim + panel out over chat (see exit keyframes). */
+[data-slot='overlay-view-backdrop'] {
+  background: var(--overlay-scrim);
+}
+
+[data-slot='overlay-view-backdrop'][data-state='closing'] {
+  animation-delay: 0ms;
+  animation: overlay-view-backdrop-exit var(--overlay-view-backdrop-exit-ms) cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+[data-slot='overlay-view-panel'] {
+  animation: overlay-view-panel-enter var(--overlay-view-panel-enter-ms) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+[data-slot='overlay-view-panel'][data-state='closing'] {
+  animation-delay: var(--overlay-view-panel-exit-delay);
+  animation: overlay-view-panel-exit var(--overlay-view-panel-exit-ms) cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+[data-slot='overlay-view-pane'] {
+  animation: overlay-view-pane-enter var(--overlay-view-pane-ms) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes overlay-view-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-view-backdrop-exit {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes overlay-view-panel-enter {
+  from {
+    opacity: 1;
+    transform: translateY(0.375rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes overlay-view-panel-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+@keyframes overlay-view-pane-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='overlay-view-backdrop'],
+  [data-slot='overlay-view-panel'],
+  [data-slot='overlay-view-pane'] {
+    animation: none !important;
+  }
+
+  [data-slot='overlay-view-backdrop'][data-state='closing'],
+  [data-slot='overlay-view-panel'][data-state='closing'] {
+    opacity: 0;
+  }
+}
+
 [data-slot='aui_user-message-root'] .composer-human-message {
-  background: var(--dt-user-bubble-direct, var(--dt-user-bubble));
+  /* Blend the theme bubble toward the page background so the delta stays
+     Codex-subtle even on skins whose chrome is darker than the bubble seed. */
+  background: color-mix(in srgb, var(--dt-user-bubble-direct, var(--dt-user-bubble)) 72%, var(--dt-background));
 }
 
 /* Tool/thinking blocks now live at message-text alignment (no leading
@@ -1617,6 +1958,13 @@ text-* variant utilities. */ .btn-arc {
 .tool-group-scroll--faded {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 2rem, black 100%);
   mask-image: linear-gradient(to bottom, transparent 0, black 2rem, black 100%);
+}
+
+[data-slot='aui_msg-actions'] button .codicon {
+  width: 0.875rem;
+  height: 0.875rem;
+  font-size: 0.875rem;
+  line-height: 0.875rem;
 }
 
 @keyframes code-card-stream-enter {

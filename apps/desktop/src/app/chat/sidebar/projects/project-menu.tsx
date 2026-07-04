@@ -115,7 +115,7 @@ export function ProjectMenu({
       <button
         aria-label={p.menu}
         className={cn(
-          'grid size-4 shrink-0 place-items-center rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-quaternary) opacity-0 transition-opacity hover:bg-(--ui-control-hover-background) hover:text-foreground data-[state=open]:opacity-100',
+          'grid size-4 shrink-0 place-items-center rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-quaternary) opacity-0 transition-opacity hover:bg-(--chrome-action-hover) hover:text-foreground data-[state=open]:opacity-100',
           // In the project header reveal on the whole header hover; in overview
           // rows reveal on the row hover.
           scoped ? 'group-hover/section:opacity-100' : 'group-hover/workspace:opacity-100'
@@ -208,15 +208,15 @@ export function ProjectMenu({
             <button
               aria-label={name}
               className={cn(
-                'grid aspect-square place-items-center rounded-[var(--overlay-control-radius)] text-(--ui-text-tertiary) transition hover:bg-(--ui-control-hover-background)',
-                project.icon === name && 'bg-(--ui-control-active-background) text-foreground'
+                'grid aspect-square place-items-center rounded-[var(--overlay-control-radius)] text-(--ui-text-tertiary) transition hover:bg-(--chrome-action-hover)',
+                project.icon === name && 'bg-(--chrome-action-active) text-foreground'
               )}
               key={name}
               onClick={() => void updateProject(project.id, { icon: project.icon === name ? null : name })}
               style={project.icon === name && project.color ? { color: project.color } : undefined}
               type="button"
             >
-              <Codicon name={name} size="0.8125rem" />
+              <Codicon name={name} size="0.875rem" />
             </button>
           ))}
         </div>

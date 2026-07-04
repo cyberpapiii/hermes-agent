@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react'
 import type { ComponentProps } from 'react'
+import { useCallback } from 'react'
 
 import { TreeSkeleton } from '@/components/chat/skeletons'
 import { ErrorBoundary } from '@/components/error-boundary'
@@ -57,28 +58,31 @@ export function RightSidebarPane({ onActivateFile, onActivateFolder }: RightSide
 
   const canCollapse = Object.values(openState).some(Boolean)
 
-  const previewFile = async (path: string) => {
-    try {
-      const preview = await normalizeOrLocalPreviewTarget(path, effectiveCwd || undefined)
+  const previewFile = useCallback(
+    async (path: string) => {
+      try {
+        const preview = await normalizeOrLocalPreviewTarget(path, effectiveCwd || undefined)
 
-      if (!preview) {
-        throw new Error(r.couldNotPreview(path))
+        if (!preview) {
+          throw new Error(r.couldNotPreview(path))
+        }
+
+        setCurrentSessionPreviewTarget(preview, 'file-browser', path)
+      } catch (error) {
+        notifyError(error, r.previewUnavailable)
       }
-
-      setCurrentSessionPreviewTarget(preview, 'file-browser', path)
-    } catch (error) {
-      notifyError(error, r.previewUnavailable)
-    }
-  }
+    },
+    [effectiveCwd, r]
+  )
 
   return (
     <aside
       aria-label={r.aria}
       className={cn(
-        'before:pointer-events-none relative flex h-full w-full min-w-0 flex-col overflow-hidden border-(--ui-stroke-secondary) bg-(--ui-sidebar-surface-background) pt-(--titlebar-height) text-(--ui-text-tertiary)',
+        'before:pointer-events-none relative flex h-full w-full min-w-0 flex-col overflow-hidden border-t-0 border-b-0 bg-(--ui-sidebar-surface-background) pt-(--titlebar-height) text-(--ui-text-tertiary)',
         panesFlipped
-          ? 'border-r shadow-[inset_-0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
-          : 'border-l shadow-[inset_0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
+          ? 'border-l border-r-0 border-(--sidebar-edge-border) shadow-[inset_-0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
+          : 'border-r border-l-0 border-(--sidebar-edge-border) shadow-[inset_0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
       )}
     >
       <FilesystemTab
@@ -114,7 +118,7 @@ interface FilesystemTabProps extends FileTreeBodyProps {
 // Sidebar palette + hover-reveal: header actions stay reachable while moving
 // from the project label to the action buttons.
 const HEADER_ACTION_CLASS =
-  'text-sidebar-foreground/70 hover:bg-sidebar-accent! hover:text-sidebar-accent-foreground! focus-visible:ring-sidebar-ring'
+  'text-sidebar-foreground/70 hover:bg-(--chrome-action-hover)! hover:text-foreground! focus-visible:ring-sidebar-ring'
 
 const HEADER_ACTION_LABEL_REVEAL = `${HEADER_ACTION_CLASS} pointer-events-none opacity-0 transition-opacity focus-visible:pointer-events-auto focus-visible:opacity-100 group-focus-within/project-header:pointer-events-auto group-focus-within/project-header:opacity-100 group-hover/project-header:pointer-events-auto group-hover/project-header:opacity-100`
 
@@ -160,7 +164,7 @@ function FilesystemTab({
           title={r.refreshTree}
           variant="ghost"
         >
-          <Codicon name="refresh" size="0.8125rem" spinning={loading} />
+          <Codicon name="refresh" size="0.875rem" spinning={loading} />
         </Button>
         <Button
           aria-label={r.collapseAll}
@@ -171,7 +175,7 @@ function FilesystemTab({
           title={r.collapseAll}
           variant="ghost"
         >
-          <Codicon name="collapse-all" size="0.8125rem" />
+          <Codicon name="collapse-all" size="0.875rem" />
         </Button>
       </RightSidebarSectionHeader>
       <FileTreeBody

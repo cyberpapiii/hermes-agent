@@ -15,6 +15,8 @@ export type SettingsView =
 export type EnvPatch = Partial<Pick<EnvVarInfo, 'is_set' | 'redacted_value'>>
 
 export interface SettingsPageProps {
+  /** When true, parent owns OverlayView chrome (desktop route shell). */
+  embedded?: boolean
   gateway?: HermesGateway | null
   onClose: () => void
   onConfigSaved?: () => void

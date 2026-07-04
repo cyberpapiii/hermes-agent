@@ -33,6 +33,8 @@ interface PanelProps {
   className?: string
   closeLabel?: string
   contentClassName?: string
+  /** When true, parent owns OverlayView chrome (desktop route shell). */
+  embedded?: boolean
   onClose: () => void
 }
 
@@ -41,18 +43,25 @@ export function Panel({
   className,
   closeLabel = translateNow('common.close'),
   contentClassName,
+  embedded = false,
   onClose
 }: PanelProps) {
+  const paddedContentClassName = cn(
+    'flex h-full min-h-0 flex-col px-4 pb-4 pt-[calc(var(--titlebar-height)/2-0.4375rem)] sm:px-5',
+    contentClassName
+  )
+
+  if (embedded) {
+    return <div className={cn(paddedContentClassName, 'flex h-full w-full flex-col', className)}>{children}</div>
+  }
+
   return (
     <OverlayView
       closeLabel={closeLabel}
       // Top pad aligns the header title's center with the floating close button
       // (which sits at 0.1875rem + titlebar/2, -translate-y-1/2). The X is
       // absolute so it costs no layout space — the header rides up next to it.
-      contentClassName={cn(
-        'flex h-full min-h-0 flex-col px-4 pb-4 pt-[calc(var(--titlebar-height)/2-0.4375rem)] sm:px-5',
-        contentClassName
-      )}
+      contentClassName={paddedContentClassName}
       onClose={onClose}
       rootClassName={cn('flex h-full w-full flex-col', className)}
     >
@@ -219,7 +228,7 @@ export function PanelRowMenu({ items, label = 'Actions' }: { items: PanelMenuIte
       <DropdownMenuTrigger asChild>
         <Button
           aria-label={label}
-          className="size-5 rounded-[4px] bg-transparent text-(--ui-text-tertiary) opacity-0 transition-colors duration-100 hover:bg-(--ui-control-active-background) hover:text-foreground focus-visible:opacity-100 focus-visible:ring-0 group-hover/row:opacity-100 data-[state=open]:bg-(--ui-control-active-background) data-[state=open]:text-foreground data-[state=open]:opacity-100 [&_svg]:size-3.5!"
+          className="size-5 rounded-[var(--overlay-control-radius)] bg-transparent text-(--ui-text-tertiary) opacity-0 transition-colors duration-100 hover:bg-(--chrome-action-active) hover:text-foreground focus-visible:opacity-100 focus-visible:ring-0 group-hover/row:opacity-100 data-[state=open]:bg-(--chrome-action-active) data-[state=open]:text-foreground data-[state=open]:opacity-100 [&_svg]:size-3.5!"
           size="icon"
           title={label}
           variant="ghost"

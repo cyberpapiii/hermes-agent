@@ -119,7 +119,7 @@ export function SessionsSettings() {
         meta={sessions.length ? String(sessions.length) : undefined}
         title={s.archivedTitle}
       />
-      <p className="mb-2 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+      <p className="mb-2 text-caption text-(--ui-text-tertiary)">
         {s.archivedIntro}
       </p>
 
@@ -264,7 +264,7 @@ function DefaultProjectDirSetting() {
   return (
     <div className="mb-6">
       <SectionHeading icon={FolderOpen} title={s.defaultDirTitle} />
-      <p className="mb-2 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+      <p className="mb-2 text-caption text-(--ui-text-tertiary)">
         {s.defaultDirDesc}
       </p>
       <ListRow

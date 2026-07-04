@@ -89,7 +89,7 @@ describe('buildToolView browser_navigate title', () => {
     )
 
     expect(view.status).toBe('error')
-    expect(view.title).toBe('Failed to open hermes-agent.nousresearch.com')
+    expect(view.title).toBe('Failed to open hermes-agent.nousresearch.com/docs')
   })
 
   it('shows opened title on success', () => {
@@ -103,7 +103,7 @@ describe('buildToolView browser_navigate title', () => {
     )
 
     expect(view.status).toBe('success')
-    expect(view.title).toBe('Opened hermes-agent.nousresearch.com')
+    expect(view.title).toBe('Opened hermes-agent.nousresearch.com/docs')
   })
 })
 
@@ -321,6 +321,47 @@ describe('buildToolView title actions', () => {
     expect(read.titleAction).toEqual({ prefix: 'demo.txt を', text: '読み取り中', suffix: '' })
     expect(web.title).toBe('example.com/docs を読み取り中')
     expect(web.titleAction).toEqual({ prefix: 'example.com/docs を', text: '読み取り中', suffix: '' })
+  })
+})
+
+describe('buildToolView bridge tools', () => {
+  it('renders expandable tool_call rows with underlying name and payload detail', () => {
+    const view = buildToolView(
+      part({
+        args: {
+          name: 'mcp_Plug_IMessage__get_messages',
+          arguments: { chat_id: '123', limit: 5 }
+        },
+        result: { ok: true, tool: 'mcp_Plug_IMessage__get_messages', messages: [{ text: 'hi' }] },
+        toolName: 'tool_call'
+      }),
+      ''
+    )
+
+    expect(view.title).toBe('mcp_Plug_IMessage__get_messages')
+    expect(view.detail).toContain('Name: mcp_Plug_IMessage__get_messages')
+    expect(view.detail).toContain('Arguments:')
+    expect(view.detail).toContain('chat_id')
+    expect(view.detail).toContain('Result:')
+    expect(view.detail).not.toBe(view.title)
+  })
+
+  it('structures tool_describe detail separately from subtitle', () => {
+    const view = buildToolView(
+      part({
+        args: { name: 'mcp_Plug_IMessage__get_messages' },
+        result: {
+          name: 'mcp_Plug_IMessage__get_messages',
+          description: 'Retrieve messages from a chat',
+          parameters: { type: 'object', properties: { chat_id: { type: 'string' } } }
+        },
+        toolName: 'tool_describe'
+      }),
+      ''
+    )
+
+    expect(view.detail).toContain('Parameters:')
+    expect(view.detail).not.toBe(view.subtitle)
   })
 })
 

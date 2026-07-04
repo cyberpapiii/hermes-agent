@@ -1,14 +1,47 @@
-import { type ComponentProps, type ReactNode, useState } from 'react'
+import { type ComponentProps, memo, type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tip, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
-// Shared chrome styling for interactive statusbar items (button / link / menu
-// trigger). The 'text' variant intentionally omits hover/transition/disabled.
-const STATUSBAR_ACTION_CLASS =
-  'inline-flex h-(--statusbar-item-height) items-center gap-1 rounded-[var(--overlay-control-radius)] px-1.5 text-[0.6875rem] leading-none text-(--statusbar-text) transition-colors hover:bg-(--statusbar-hover-bg) hover:text-(--statusbar-hover-text) disabled:cursor-default disabled:opacity-45'
+// Shared statusbar chrome — one text step + one icon size for the whole strip.
+export const STATUSBAR_ICON_SIZE = 'var(--statusbar-icon-size)' as const
+export const STATUSBAR_ICON_SHELL_CLASS =
+  'inline-flex size-[length:var(--statusbar-icon-size)] shrink-0 items-center justify-center overflow-hidden' as const
+export const STATUSBAR_ICON_CLASS =
+  'block size-[length:var(--statusbar-icon-size)] shrink-0 [&_svg]:block [&_svg]:size-[length:var(--statusbar-icon-size)]' as const
+
+export const STATUSBAR_TEXT_CLASS =
+  'text-micro leading-none tabular-nums text-(--statusbar-text)' as const
+
+export const STATUSBAR_DETAIL_CLASS =
+  'text-micro leading-none tabular-nums text-(--statusbar-detail-text)' as const
+
+/** Square hit target aligned to row height — avoids 28px-wide targets with tiny glyphs. */
+export const STATUSBAR_ICON_ONLY_CLASS =
+  'inline-flex h-(--statusbar-item-height) min-w-(--statusbar-item-height) shrink-0 items-center justify-center gap-0 px-0' as const
+
+/** Icon + short numeric badge (subagents running/failed). */
+export const STATUSBAR_ICON_BADGE_CLASS = cn(
+  STATUSBAR_ICON_ONLY_CLASS,
+  'min-w-0 gap-1 px-1.5'
+)
+
+// Interactive statusbar items (button / link / menu trigger). The 'text'
+// variant intentionally omits hover/transition/disabled.
+export const STATUSBAR_ACTION_CLASS = cn(
+  'inline-flex h-(--statusbar-item-height) max-h-(--statusbar-item-height) items-center gap-1 rounded-[var(--overlay-control-radius)] px-1.5',
+  STATUSBAR_TEXT_CLASS,
+  'transition-colors hover:bg-(--statusbar-hover-bg) hover:text-(--statusbar-hover-text) disabled:cursor-default disabled:opacity-45'
+)
+
+export const STATUSBAR_TEXT_ROW_CLASS = cn(
+  'inline-flex h-(--statusbar-item-height) max-h-(--statusbar-item-height) items-center gap-1 px-1.5',
+  STATUSBAR_TEXT_CLASS
+)
+
+const STATUSBAR_ITEM_ATTRS = { 'data-statusbar-item': '' } as const
 
 export interface StatusbarMenuItem {
   id: string
@@ -61,17 +94,19 @@ export function StatusbarControls({ className, leftItems = [], items = [], ...pr
   return (
     <footer
       className={cn(
-        'flex h-(--statusbar-height) shrink-0 items-start bg-transparent pt-1 pb-0 text-(--statusbar-text) [-webkit-app-region:no-drag]',
+        'flex h-(--statusbar-height) shrink-0 items-center bg-transparent text-(--statusbar-text) [-webkit-app-region:no-drag]',
         className
       )}
       data-slot="statusbar"
       {...props}
     >
-      <div className="mx-auto flex h-(--statusbar-item-height) w-[min(var(--composer-width),calc(100%-2rem))] max-w-full items-center justify-between gap-2 overflow-hidden">
-        {/* `overflow-x-clip` (not `overflow-x-auto`) so a wide status item — for
-          example "Connecting…" on a fresh/untitled session — can't paint a
-          horizontal scrollbar across the bottom of the window. Items already
-          `truncate` their labels, so clipping is the right behavior. */}
+      <div
+        className={cn(
+          'mx-auto grid h-(--statusbar-item-height) w-[min(var(--composer-width),calc(100%-2rem))] max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 overflow-hidden',
+          STATUSBAR_TEXT_CLASS
+        )}
+      >
+        {/* Left cluster: icon chrome + git branch. Stays left, truncates as a unit. */}
         <div className="flex min-w-0 items-center gap-(--statusbar-item-gap) overflow-x-clip">
           {leftItems
             .filter(item => !item.hidden)
@@ -79,7 +114,8 @@ export function StatusbarControls({ className, leftItems = [], items = [], ...pr
               <StatusbarItemView item={item} key={`left:${item.id}`} navigate={navigate} />
             ))}
         </div>
-        <div className="flex min-w-0 items-center gap-(--statusbar-item-gap) overflow-x-clip">
+        {/* Right cluster: usage, timers, toggles — pinned to the trailing edge. */}
+        <div className="flex shrink-0 items-center gap-(--statusbar-item-gap) overflow-x-clip">
           {items
             .filter(item => !item.hidden)
             .map(item => (
@@ -91,14 +127,24 @@ export function StatusbarControls({ className, leftItems = [], items = [], ...pr
   )
 }
 
-function StatusbarItemView({ item, navigate }: { item: StatusbarItem; navigate: ReturnType<typeof useNavigate> }) {
+const StatusbarItemView = memo(function StatusbarItemView({
+  item,
+  navigate
+}: {
+  item: StatusbarItem
+  navigate: ReturnType<typeof useNavigate>
+}) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   const content = (
     <>
-      {item.icon}
-      {item.label && <span className="truncate">{item.label}</span>}
-      {item.detail && <span className="truncate text-(--statusbar-detail-text)">{item.detail}</span>}
+      {item.icon ? (
+        <span className={STATUSBAR_ICON_SHELL_CLASS} data-statusbar-icon="">
+          {item.icon}
+        </span>
+      ) : null}
+      {item.label ? <span className="min-w-0 truncate leading-none">{item.label}</span> : null}
+      {item.detail ? <span className={cn('shrink-0 leading-none', STATUSBAR_DETAIL_CLASS)}>{item.detail}</span> : null}
     </>
   )
 
@@ -110,7 +156,12 @@ function StatusbarItemView({ item, navigate }: { item: StatusbarItem; navigate: 
     // way profile-switcher.tsx stacks Popover/ContextMenu/Tooltip triggers.
     const trigger = (
       <DropdownMenuTrigger asChild>
-        <button className={cn(STATUSBAR_ACTION_CLASS, item.className)} disabled={item.disabled} type="button">
+        <button
+          {...STATUSBAR_ITEM_ATTRS}
+          className={cn(STATUSBAR_ACTION_CLASS, item.className)}
+          disabled={item.disabled}
+          type="button"
+        >
           {content}
         </button>
       </DropdownMenuTrigger>
@@ -143,7 +194,7 @@ function StatusbarItemView({ item, navigate }: { item: StatusbarItem; navigate: 
                 .map(menuItem => (
                   <DropdownMenuItem
                     className={cn(
-                      'gap-2 text-foreground focus:bg-(--ui-control-active-background) [&_svg]:size-4',
+                      'gap-2 text-foreground focus:bg-(--chrome-action-active) [&_svg]:size-4',
                       menuItem.className
                     )}
                     disabled={menuItem.disabled}
@@ -183,10 +234,8 @@ function StatusbarItemView({ item, navigate }: { item: StatusbarItem; navigate: 
     return (
       <Tip label={item.title}>
         <div
-          className={cn(
-            'inline-flex h-(--statusbar-item-height) items-center gap-1 px-1.5 text-[0.6875rem] leading-none text-(--statusbar-text)',
-            item.className
-          )}
+          {...STATUSBAR_ITEM_ATTRS}
+          className={cn(STATUSBAR_TEXT_ROW_CLASS, item.className)}
         >
           {content}
         </div>
@@ -197,7 +246,13 @@ function StatusbarItemView({ item, navigate }: { item: StatusbarItem; navigate: 
   if (item.href || item.variant === 'link') {
     return (
       <Tip label={item.title}>
-        <a className={cn(STATUSBAR_ACTION_CLASS, item.className)} href={item.href} rel="noreferrer" target="_blank">
+        <a
+          {...STATUSBAR_ITEM_ATTRS}
+          className={cn(STATUSBAR_ACTION_CLASS, item.className)}
+          href={item.href}
+          rel="noreferrer"
+          target="_blank"
+        >
           {content}
         </a>
       </Tip>
@@ -207,6 +262,7 @@ function StatusbarItemView({ item, navigate }: { item: StatusbarItem; navigate: 
   return (
     <Tip label={item.title}>
       <button
+        {...STATUSBAR_ITEM_ATTRS}
         className={cn(STATUSBAR_ACTION_CLASS, item.className)}
         disabled={item.disabled}
         onClick={event => {
@@ -222,4 +278,4 @@ function StatusbarItemView({ item, navigate }: { item: StatusbarItem; navigate: 
       </button>
     </Tip>
   )
-}
+})

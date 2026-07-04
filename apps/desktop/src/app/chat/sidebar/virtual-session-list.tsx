@@ -1,7 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { type FC, useCallback, useRef } from 'react'
+import { type FC, memo, useCallback, useRef } from 'react'
 
 import type { SessionInfo } from '@/hermes'
 import { type SidebarSessionEntry } from '@/lib/session-branch-tree'
@@ -134,7 +134,7 @@ interface VirtualSortableRowProps {
   session: SessionInfo
 }
 
-function VirtualSortableRow({ index, measureRef, rowProps, session }: VirtualSortableRowProps) {
+function VirtualSortableRowInner({ index, measureRef, rowProps, session }: VirtualSortableRowProps) {
   const { attributes, isDragging, listeners, setNodeRef, transform, transition } = useSortable({ id: session.id })
 
   // Merge dnd-kit's setNodeRef with the virtualizer's measureElement so
@@ -161,3 +161,18 @@ function VirtualSortableRow({ index, measureRef, rowProps, session }: VirtualSor
     />
   )
 }
+
+function virtualSortableRowPropsEqual(prev: VirtualSortableRowProps, next: VirtualSortableRowProps): boolean {
+  return (
+    prev.index === next.index &&
+    prev.session.id === next.session.id &&
+    prev.measureRef === next.measureRef &&
+    prev.rowProps.branchStem === next.rowProps.branchStem &&
+    prev.rowProps.isPinned === next.rowProps.isPinned &&
+    prev.rowProps.isSelected === next.rowProps.isSelected &&
+    prev.rowProps.isWorking === next.rowProps.isWorking &&
+    prev.rowProps.reorderable === next.rowProps.reorderable
+  )
+}
+
+const VirtualSortableRow = memo(VirtualSortableRowInner, virtualSortableRowPropsEqual)

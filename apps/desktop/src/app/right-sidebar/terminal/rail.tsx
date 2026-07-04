@@ -85,7 +85,7 @@ export function TerminalRail() {
               onClick={() => createTerminal()}
               type="button"
             >
-              <Codicon name="add" size="0.8125rem" />
+              <Codicon name="add" size="0.875rem" />
             </button>
           </Tip>
         </li>
@@ -99,7 +99,7 @@ export function TerminalRail() {
             onClick={() => setTerminalTakeover(false)}
             type="button"
           >
-            <Codicon name="chevron-down" size="0.8125rem" />
+            <Codicon name="chevron-down" size="0.875rem" />
           </button>
         </Tip>
       </div>

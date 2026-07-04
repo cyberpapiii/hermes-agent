@@ -234,31 +234,50 @@ export function ComposerStatusStack({ queue, sessionId }: ComposerStatusStackPro
 
   return (
     <div
-      // The composer root includes a 5px transparent halo and pt-2 above the
-      // visible surface. Inset to the painted surface width, then leave a small
-      // card gap so tasks/subagents stack above the composer instead of fusing
-      // into a drawer seam.
-      className="absolute right-[5px] bottom-full left-[5px] z-3 max-h-[40vh] translate-y-0.5 overflow-visible"
+      className="pointer-events-auto absolute inset-x-0 bottom-full z-1 max-h-[40vh] overflow-visible"
       data-slot="composer-status-stack"
       onPointerDownCapture={() => blurComposerInput()}
       ref={stackRef}
     >
-      {/* The card paints the shared --composer-fill, but it is intentionally a
-          standalone rounded card now — status sections stack above the composer
-          instead of sharing a hard divider with it. */}
       <div
         className={cn(
-          composerDockCard('full'),
-          'max-h-[40vh] overflow-y-auto py-0.5',
+          'flex max-h-[40vh] flex-col items-stretch',
           'transition-opacity duration-200 ease-out',
           scrolledUp ? 'opacity-30 group-hover/composer:opacity-100' : 'opacity-100'
         )}
-        data-slot="composer-status-card"
-        style={{ background: 'var(--composer-status-fill)' }}
       >
-        {sections.map(section => (
-          <div key={section.key}>{section.node}</div>
-        ))}
+        {sections.map((section, index) => {
+          const depthFromComposer = sections.length - 1 - index
+
+          return (
+            <div
+              className={cn(
+                composerDockCard('top'),
+                'composer-status-card py-0.5',
+                depthFromComposer === 0
+                  ? 'composer-status-card--lip'
+                  : 'max-h-[min(28vh,20rem)] overflow-y-auto',
+                index < sections.length - 1 && '-mb-3'
+              )}
+              data-slot="composer-status-card"
+              data-stack-depth={depthFromComposer}
+              key={section.key}
+              style={{
+                zIndex: index + 1,
+                animationDelay: `${depthFromComposer * 45}ms`
+              }}
+            >
+              <div
+                className={cn(
+                  depthFromComposer === 0 && 'composer-status-card-body max-h-[min(28vh,20rem)] overflow-y-auto'
+                )}
+                data-slot={depthFromComposer === 0 ? 'composer-status-card-body' : undefined}
+              >
+                {section.node}
+              </div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

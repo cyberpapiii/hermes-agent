@@ -16,6 +16,7 @@ import {
 import { ToolFallback } from '@/components/assistant-ui/tool/fallback'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
+import { listRowSurfaceVariants } from '@/components/ui/list-row'
 import { Textarea } from '@/components/ui/textarea'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
@@ -65,7 +66,7 @@ const FREEFORM_INPUT_CLASS =
 // Quiet inline panel that matches surrounding transcript panels: a soft fill
 // and tokenized hairline shadow without adding another visible border.
 const CLARIFY_SHELL_CLASS =
-  'my-1.5 rounded-[var(--message-panel-radius)] border-0 bg-(--message-panel-fill) text-[length:var(--conversation-text-font-size)] text-(--ui-text-primary) shadow-[var(--shadow-message-panel)]'
+  'my-1.5 rounded-[var(--message-panel-radius)] border-0 bg-(--message-panel-fill) text-chrome text-(--ui-text-primary) shadow-[var(--shadow-message-panel)]'
 
 function ClarifyShell({ children, className, ...props }: ComponentProps<'div'>) {
   return (
@@ -313,7 +314,8 @@ function ClarifyToolPending({ args }: ToolCallMessagePartProps) {
               <button
                 className={cn(
                   OPTION_ROW_CLASS,
-                  'text-(--ui-text-secondary) hover:bg-(--chrome-action-hover) hover:text-(--ui-text-primary)',
+                  'text-(--ui-text-secondary) hover:text-(--ui-text-primary)',
+                  listRowSurfaceVariants(),
                   selectedChoice === choice && 'text-(--ui-text-primary)'
                 )}
                 data-choice
@@ -327,7 +329,7 @@ function ClarifyToolPending({ args }: ToolCallMessagePartProps) {
               </button>
             ))}
             {/* "Other" is an inline content-sizing field, not a separate view. */}
-            <label className={cn(OPTION_ROW_CLASS, 'focus-within:bg-(--chrome-action-hover)')}>
+            <label className={cn(OPTION_ROW_CLASS, 'focus-within:bg-(--chrome-row-hover)')}>
               <KeyBadge char={letterFor(choices.length)} preview={otherFocused} selected={Boolean(trimmedDraft)} />
               <textarea
                 className={FREEFORM_INPUT_CLASS}

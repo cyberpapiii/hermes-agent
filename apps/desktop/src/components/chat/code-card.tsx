@@ -12,7 +12,7 @@ function CodeCard({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'min-w-0 max-w-full overflow-hidden rounded-[var(--message-panel-radius)] border-0 bg-(--message-code-fill) text-[length:var(--conversation-tool-font-size)] text-muted-foreground shadow-[var(--shadow-message-code-panel)]',
+        'min-w-0 max-w-full overflow-hidden rounded-[var(--message-panel-radius)] border-0 bg-(--message-code-fill) text-tool text-muted-foreground shadow-[var(--shadow-message-code-panel)]',
         className
       )}
       data-slot="code-card"
@@ -35,7 +35,7 @@ function CodeCardTitle({ className, children, ...props }: React.ComponentProps<'
   return (
     <span
       className={cn(
-        'flex min-w-0 items-center gap-1.5 truncate text-[length:var(--conversation-tool-font-size)] font-medium leading-(--conversation-line-height) text-foreground/80',
+        'flex min-w-0 items-center gap-1.5 truncate text-tool font-medium leading-(--conversation-line-height) text-foreground/80',
         className
       )}
       data-slot="code-card-title"

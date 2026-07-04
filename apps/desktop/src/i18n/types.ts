@@ -1993,6 +1993,17 @@ export interface Translations {
         runningPrefixedTool: (prefix: string, action: string) => string
         runningTool: (action: string) => string
       }
+      aggregation: {
+        ranCommand: (command: string) => string
+        ranCommandsExtra: (preview: string, extra: number) => string
+        ranCommandCount: (count: number) => string
+        readFiles: (count: number) => string
+        readAndListed: (count: number) => string
+        exploredTools: (count: number) => string
+        ranSearches: (count: number) => string
+        editedFiles: (count: number) => string
+        ranActions: (count: number) => string
+      }
       titles: Record<ToolTitleKey, ToolTitleCopy>
     }
   }

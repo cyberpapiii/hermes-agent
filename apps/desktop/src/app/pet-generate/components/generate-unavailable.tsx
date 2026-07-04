@@ -16,10 +16,10 @@ export function GenerateUnavailable({ onSetup }: GenerateUnavailableProps) {
         <PawPrint className="size-5" />
       </span>
       <div className="space-y-1.5">
-        <p className="text-[length:var(--conversation-text-font-size)] font-semibold">
+        <p className="text-chrome font-semibold">
           Add an image backend to generate
         </p>
-        <p className="mx-auto max-w-[19rem] text-[length:var(--conversation-caption-font-size)] leading-relaxed text-(--ui-text-tertiary)">
+        <p className="mx-auto max-w-[19rem] text-caption leading-relaxed text-(--ui-text-tertiary)">
           Hatching a custom pet needs a provider that can ground on a reference image.
         </p>
       </div>
@@ -27,7 +27,7 @@ export function GenerateUnavailable({ onSetup }: GenerateUnavailableProps) {
         <Settings2 className="size-4" />
         Set up image generation
       </Button>
-      <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-[0.6875rem] text-(--ui-text-tertiary)">
+      <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-meta text-(--ui-text-tertiary)">
         <span>Grab a key from</span>
         <ExternalLink href="https://portal.nousresearch.com" showExternalIcon={false}>
           Nous Portal

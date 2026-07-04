@@ -8,7 +8,8 @@ import { type ComponentProps, type FC, type PropsWithChildren, type ReactNode, u
 
 import { ClarifyTool } from '@/components/assistant-ui/clarify-tool'
 import { MarkdownText, MarkdownTextContent } from '@/components/assistant-ui/markdown-text'
-import { ToolFallback, ToolGroupSlot as BaseToolGroupSlot } from '@/components/assistant-ui/tool/fallback'
+import { ToolFallback, AggregatedIndexedToolList, FlatToolGroupSlot } from '@/components/assistant-ui/tool/fallback'
+import { type IndexedToolPart } from '@/components/assistant-ui/tool/fallback-model'
 import { useElapsedSeconds } from '@/components/chat/activity-timer'
 import { ActivityTimerText } from '@/components/chat/activity-timer-text'
 import { DisclosureRow } from '@/components/chat/disclosure-row'
@@ -68,6 +69,11 @@ type IndexedThreadMessagePart = {
 type WorkPartGroup =
   | { kind: 'part'; item: IndexedThreadMessagePart }
   | { items: IndexedThreadMessagePart[]; kind: 'reasoning' }
+
+type WorkDisplayUnit =
+  | { items: IndexedThreadMessagePart[]; kind: 'reasoning' }
+  | { item: IndexedThreadMessagePart; kind: 'text' }
+  | { items: IndexedThreadMessagePart[]; kind: 'tools' }
 
 function isReasoningPart(part: ThreadMessagePart): boolean {
   return part.type === 'reasoning' && typeof part.text === 'string' && part.text.trim().length > 0
@@ -135,6 +141,60 @@ function groupCompletedWorkParts(workParts: IndexedThreadMessagePart[]): WorkPar
   return groups
 }
 
+function threadToolPart({ index, part }: IndexedThreadMessagePart): IndexedToolPart {
+  return {
+    index,
+    part: {
+      args: part.args,
+      isError: part.isError,
+      result: part.result,
+      toolCallId: part.toolCallId,
+      toolName: part.toolName || 'tool',
+      type: 'tool-call'
+    }
+  }
+}
+
+function workGroupsToDisplayUnits(workGroups: WorkPartGroup[]): WorkDisplayUnit[] {
+  const units: WorkDisplayUnit[] = []
+  let pendingTools: IndexedThreadMessagePart[] = []
+
+  const flushTools = () => {
+    if (!pendingTools.length) {
+      return
+    }
+
+    units.push({ kind: 'tools', items: pendingTools })
+    pendingTools = []
+  }
+
+  workGroups.forEach(group => {
+    if (group.kind === 'reasoning') {
+      flushTools()
+      units.push({ kind: 'reasoning', items: group.items })
+
+      return
+    }
+
+    const { part } = group.item
+
+    if (isTextPart(part)) {
+      flushTools()
+      units.push({ kind: 'text', item: group.item })
+
+      return
+    }
+
+    if (isCollapsibleToolPart(part)) {
+      pendingTools.push(group.item)
+    }
+  })
+
+  flushTools()
+
+  return units
+}
+
 function latestUserMessageIndex(messages: readonly ThreadMessageSummary[]): number {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     if (messages[index]?.role === 'user') {
@@ -180,7 +240,7 @@ function toolStatus(part: ThreadMessagePart): ToolCallMessagePartProps['status']
 }
 
 const ThinkingDisclosure: FC<{
-  children: ReactNode
+  children: ReactNode | (() => ReactNode)
   messageRunning?: boolean
   pending?: boolean
   timerKey?: string
@@ -199,7 +259,7 @@ const ThinkingDisclosure: FC<{
 
   return (
     <div
-      className="text-[length:var(--conversation-tool-font-size)] text-(--ui-text-tertiary)"
+      className="text-tool text-(--ui-text-tertiary)"
       data-slot="aui_thinking-disclosure"
       ref={enterRef}
     >
@@ -207,7 +267,7 @@ const ThinkingDisclosure: FC<{
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span
             className={cn(
-              'text-[length:var(--conversation-tool-font-size)] font-medium leading-(--conversation-line-height) text-(--ui-text-secondary)',
+              'text-tool font-medium leading-(--conversation-line-height) text-(--ui-text-secondary)',
               pending && 'shimmer text-foreground/55'
             )}
           >
@@ -215,13 +275,17 @@ const ThinkingDisclosure: FC<{
           </span>
           {pending && (
             <ActivityTimerText
-              className="text-[length:var(--conversation-caption-font-size)] tabular-nums text-(--ui-text-tertiary)"
+              className="text-caption tabular-nums text-(--ui-text-tertiary)"
               seconds={elapsed}
             />
           )}
         </span>
       </DisclosureRow>
-      {open && <div className="mt-0.5 w-full min-w-0 max-w-full overflow-hidden wrap-anywhere pb-1">{children}</div>}
+      {open && (
+        <div className="mt-0.5 w-full min-w-0 max-w-full overflow-hidden wrap-anywhere pb-1">
+          {typeof children === 'function' ? children() : children}
+        </div>
+      )}
     </div>
   )
 }
@@ -323,11 +387,11 @@ const CompletedReasoningDisclosure: FC<{ parts: IndexedThreadMessagePart[] }> = 
 
   return (
     <div
-      className="min-w-0 max-w-full overflow-hidden text-[length:var(--conversation-tool-font-size)] text-(--ui-text-tertiary)"
+      className="min-w-0 max-w-full overflow-hidden text-tool text-(--ui-text-tertiary)"
       data-slot="aui_work-reasoning-disclosure"
     >
       <DisclosureRow onToggle={() => setOpen(!open)} open={open}>
-        <span className="text-[length:var(--conversation-tool-font-size)] font-medium leading-(--conversation-line-height) text-(--ui-text-secondary)">
+        <span className="text-tool font-medium leading-(--conversation-line-height) text-(--ui-text-secondary)">
           {t.assistant.thread.thinking}
         </span>
       </DisclosureRow>
@@ -353,6 +417,7 @@ const CompletedWorkDisclosure: FC = () => {
       .filter(({ index, part }) => isWorkPart(part) || workTextIndexes.has(index))
   }, [parts])
   const workGroups = useMemo(() => groupCompletedWorkParts(workParts), [workParts])
+  const displayUnits = useMemo(() => workGroupsToDisplayUnits(workGroups), [workGroups])
 
   if (!workParts.length) {
     return null
@@ -360,42 +425,38 @@ const CompletedWorkDisclosure: FC = () => {
 
   return (
     <ThinkingDisclosure timerKey={`work:${messageId}`}>
-      <div className="grid min-w-0 max-w-full gap-(--tool-row-gap) overflow-hidden" data-slot="worked-block">
-        {workGroups.map(group => {
-          if (group.kind === 'reasoning') {
+      {() => (
+        <div className="grid min-w-0 max-w-full gap-(--tool-row-gap) overflow-hidden" data-slot="worked-block">
+          {displayUnits.map(unit => {
+            if (unit.kind === 'reasoning') {
+              return (
+                <CompletedReasoningDisclosure key={`reasoning-group:${unit.items[0]?.index ?? 0}`} parts={unit.items} />
+              )
+            }
+
+            if (unit.kind === 'text') {
+              const { index, part } = unit.item
+
+              return (
+                <MarkdownTextContent
+                  containerClassName="text-xs leading-snug text-muted-foreground/85"
+                  containerProps={{ 'data-slot': 'aui_work-text' } as ComponentProps<'div'>}
+                  isRunning={false}
+                  key={`text:${index}`}
+                  smooth={false}
+                  text={part.text || ''}
+                />
+              )
+            }
+
+            const indexedTools = unit.items.map(threadToolPart)
+
             return (
-              <CompletedReasoningDisclosure key={`reasoning-group:${group.items[0]?.index ?? 0}`} parts={group.items} />
+              <AggregatedIndexedToolList items={indexedTools} key={`tools:${unit.items[0]?.index ?? 0}`} />
             )
-          }
-
-          const { index, part } = group.item
-
-          return isTextPart(part) ? (
-            <MarkdownTextContent
-              containerClassName="text-xs leading-snug text-muted-foreground/85"
-              containerProps={{ 'data-slot': 'aui_work-text' } as ComponentProps<'div'>}
-              isRunning={false}
-              key={`text:${index}`}
-              smooth={false}
-              text={part.text || ''}
-            />
-          ) : (
-            <ChainToolFallback
-              addResult={noopToolAction}
-              args={toolArgs(part.args)}
-              argsText={toolArgsText(part)}
-              isError={part.isError}
-              key={toolPartKey(part, index)}
-              result={part.result}
-              resume={noopToolAction}
-              status={toolStatus(part)}
-              toolCallId={part.toolCallId || toolPartKey(part, index)}
-              toolName={part.toolName || 'tool'}
-              type="tool-call"
-            />
-          )
-        })}
-      </div>
+          })}
+        </div>
+      )}
     </ThinkingDisclosure>
   )
 }
@@ -459,17 +520,17 @@ const ChainToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; startIndex: n
 
   if (messageRunning || activeTurnMessage) {
     return (
-      <BaseToolGroupSlot endIndex={endIndex} startIndex={startIndex}>
+      <FlatToolGroupSlot endIndex={endIndex} startIndex={startIndex}>
         {children}
-      </BaseToolGroupSlot>
+      </FlatToolGroupSlot>
     )
   }
 
   if (!groupHasCollapsibleWork) {
     return (
-      <BaseToolGroupSlot endIndex={endIndex} startIndex={startIndex}>
+      <FlatToolGroupSlot endIndex={endIndex} startIndex={startIndex}>
         {children}
-      </BaseToolGroupSlot>
+      </FlatToolGroupSlot>
     )
   }
 

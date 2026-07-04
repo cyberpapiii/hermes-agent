@@ -11,7 +11,7 @@ const SPRING = { stiffness: 320, damping: 30, mass: 0.5 } as const
 // its value, so mounting/navigating shows it instantly — only a real change to
 // the number (a live edit) springs it up/down. Switching threads in the same
 // worktree (same numbers) therefore doesn't animate.
-function AnimatedInt({ value }: { value: number }) {
+function AnimatedInt({ className, value }: { className?: string; value: number }) {
   const spring = useSpring(value, SPRING)
   const text = useTransform(spring, latest => Math.round(latest).toString())
 
@@ -19,32 +19,40 @@ function AnimatedInt({ value }: { value: number }) {
     spring.set(value)
   }, [value, spring])
 
-  return <motion.span>{text}</motion.span>
+  return <motion.span className={className}>{text}</motion.span>
 }
 
 interface DiffCountProps {
   added: number
-  removed: number
   className?: string
+  removed: number
+  /** Statusbar / quiet chrome — locks to the micro type step. */
+  size?: 'default' | 'micro'
 }
 
 /** Animated `+A −B` line-count, green/red via the top-level theme vars. Each
  *  number springs up/down via Motion (0 → value on first mount). */
-export function DiffCount({ added, removed, className }: DiffCountProps) {
+export function DiffCount({ added, className, removed, size = 'default' }: DiffCountProps) {
   if (!added && !removed) {
     return null
   }
 
+  const microClass =
+    size === 'micro'
+      ? 'gap-0.5 text-[length:var(--ui-micro-font-size)] leading-[length:var(--ui-micro-line-height)] font-normal'
+      : 'gap-1'
+  const digitClass = 'inline text-[1em] leading-[inherit]'
+
   return (
-    <span className={cn('flex shrink-0 items-center gap-1 tabular-nums', className)}>
+    <span className={cn('flex shrink-0 items-center tabular-nums', microClass, className)} data-slot="diff-count">
       {added > 0 && (
         <span className="text-(--ui-green)">
-          +<AnimatedInt value={added} />
+          +<AnimatedInt className={digitClass} value={added} />
         </span>
       )}
       {removed > 0 && (
         <span className="text-(--ui-red)">
-          −<AnimatedInt value={removed} />
+          −<AnimatedInt className={digitClass} value={removed} />
         </span>
       )}
     </span>

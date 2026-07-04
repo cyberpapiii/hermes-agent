@@ -277,6 +277,9 @@ export const $currentUsage = atom<UsageStats>({
   output: 0,
   total: 0
 })
+// Tracks which runtime session id `$currentUsage` reflects. Prevents showing
+// session A's context ring after switching to session B while async usage loads.
+export const $usageSessionId = atom<string | null>(null)
 export const $sessionStartedAt = atom<number | null>(null)
 export const $turnStartedAt = atom<number | null>(null)
 export const $introPersonality = atom('')

@@ -665,7 +665,7 @@ export function SkillsView({ setStatusbarItemGroup: _setStatusbarItemGroup, ...p
         </MasterDetail>
       )}
       {archiveTarget && (
-        <ArchiveSkillConfirmDialog
+          <ArchiveSkillConfirmDialog
           onApply={() => {
             const name = archiveTarget
             const snapshot = skills

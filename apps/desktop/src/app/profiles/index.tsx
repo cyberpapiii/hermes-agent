@@ -56,10 +56,12 @@ function isValidProfileName(name: string): boolean {
 }
 
 interface ProfilesViewProps {
+  /** When true, parent owns OverlayView chrome (desktop route shell). */
+  embedded?: boolean
   onClose: () => void
 }
 
-export function ProfilesView({ onClose }: ProfilesViewProps) {
+export function ProfilesView({ embedded = false, onClose }: ProfilesViewProps) {
   const { t } = useI18n()
   const p = t.profiles
   const [profiles, setProfiles] = useState<null | ProfileInfo[]>(null)
@@ -169,7 +171,7 @@ export function ProfilesView({ onClose }: ProfilesViewProps) {
   }, [p, pendingDelete, refresh])
 
   return (
-    <Panel closeLabel={p.close} onClose={onClose}>
+    <Panel closeLabel={p.close} embedded={embedded} onClose={onClose}>
       {!profiles ? (
         <PageLoader label={p.loading} />
       ) : profiles.length === 0 ? (
@@ -439,7 +441,7 @@ function SoulEditor({ profileName }: { profileName: string }) {
           <PanelSectionLabel className="text-[0.7rem] tracking-[0.14em]">SOUL.md</PanelSectionLabel>
           <p className="text-xs text-muted-foreground">{p.soulDesc}</p>
         </div>
-        {dirty && <span className="text-[0.65rem] text-muted-foreground">{p.unsavedChanges}</span>}
+        {dirty && <span className="text-meta text-muted-foreground">{p.unsavedChanges}</span>}
       </div>
 
       {loading ? (

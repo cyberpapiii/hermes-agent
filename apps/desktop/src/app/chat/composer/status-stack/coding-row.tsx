@@ -48,6 +48,11 @@ const branchActionLabel = (branch: HermesGitBranch, copy: BranchActionCopy) => {
 }
 
 interface CodingStatusRowProps {
+  /** Render only the invisible machinery (worktree dialog + global ⌘⇧B
+   *  handling) without the visible strip. Used since the branch/diff readout
+   *  moved to the statusbar (Codex-style) — the composer stays clean but the
+   *  hotkey and dialogs keep working. */
+  hideRow?: boolean
   /** Branch the current draft off into a fresh worktree + session, based on
    *  `base` (a branch name; omitted = current HEAD). The composer owns the
    *  draft, so it supplies the orchestration; the row just collects the new
@@ -74,6 +79,7 @@ interface CodingStatusRowProps {
  * local git repo (the probe returns null).
  */
 export const CodingStatusRow = memo(function CodingStatusRow({
+  hideRow,
   onBranchOff,
   onConvertBranch,
   onListBranches,
@@ -249,15 +255,23 @@ export const CodingStatusRow = memo(function CodingStatusRow({
 
   return (
     <>
+      {!hideRow && (
       <StatusRow
-        // The base "where am I working" strip reads as a small card stacked
-        // inside the composer, not as a full-width section divided by a line.
-        className="coding-status-bar mx-2 mt-2 mb-1.5 min-h-8 rounded-[var(--message-panel-radius)] bg-(--composer-status-fill) px-3 py-1.5 shadow-[var(--shadow-message-code-panel)] hover:bg-(--composer-status-fill)"
+        // Quiet "where am I working" strip: no card fill or ring at rest — the
+        // persistent row should recede until hovered (Codex-style), when the
+        // fill returns as the affordance for opening the review pane.
+        className="coding-status-bar group/status-row mx-2 mt-2 mb-1.5 min-h-8 rounded-[var(--message-panel-radius)] bg-transparent px-3 py-1.5 opacity-70 transition-opacity hover:bg-(--composer-status-fill) hover:opacity-100"
         // Static branch glyph — never the loading spinner. This row only renders
         // once `status` exists, so a spinner here only ever fired on *refreshes*
         // of an already-loaded repo (window focus, turn settle), reading as an
         // annoying icon "blip" with no first-load value. Refreshes are silent.
-        leading={<Codicon className="text-(--ui-green)" name="git-branch" size="0.8rem" />}
+        leading={
+          <Codicon
+            className="text-(--ui-text-tertiary) transition-colors group-hover/status-row:text-(--ui-green)"
+            name="git-branch"
+            size="0.8rem"
+          />
+        }
         onActivate={onOpen}
       >
         <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -362,6 +376,7 @@ export const CodingStatusRow = memo(function CodingStatusRow({
           </span>
         ) : null}
       </StatusRow>
+      )}
 
       <Dialog onOpenChange={open => !branchPending && setBranchOpen(open)} open={branchOpen}>
         <DialogContent className="max-w-md">

@@ -39,13 +39,33 @@ one-offs; if elevation needs to change, change the token.
 
 | Token | Use |
 | --- | --- |
-| `--ui-stroke-primary…quaternary` | hairlines, in descending strength |
+| `--ui-stroke-primary…quaternary` | hairlines, in descending strength — neutral `--ui-base` mixes only |
 | `--ui-stroke-tertiary` | the default in-panel divider / list hairline |
+| `--sidebar-edge-border` | pane edge hairline (left/right sidebars, terminal column separator) |
 | `--stroke-nous` | the overlay hairline (pairs with `shadow-nous`) |
 | `--ui-text-primary / -secondary / -tertiary` | text hierarchy |
 | `--ui-bg-quaternary` | soft control fill (secondary button) |
-| `--chrome-action-hover` | hover fill for quiet controls |
+| `--chrome-row-hover` / `--chrome-row-active` | neutral list & nav row hover/selected (`--ui-base` mix, not accent) |
+| `--chrome-action-hover` / `--chrome-action-active` | neutral compact control hover/pressed (slightly stronger mix) |
+| `--overlay-control-radius` | shared corner radius for controls, list rows, and sidebar chrome (`controlRadiusClass`) |
 | `--theme-primary`, `--ui-accent` | brand/accent |
+
+**List rows vs compact controls:** navigable rows use `listRowSurfaceVariants`,
+`listRowButtonVariants`, or `Button variant="listRow"` (`src/components/ui/list-row.ts`).
+Compact affordances use `controlSurfaceVariants`, `iconButtonVariants`, or
+`Button variant="ghost"` (`src/components/ui/control-surface.ts`). Hover fills
+are neutral (`--ui-base` opacity mixes) — never `--ui-accent` / midground, which
+reads amber on warm skins. Never use Tailwind `hover:bg-accent` at call sites.
+
+**Strokes & pane edges:** `--ui-stroke-*` and `--sidebar-edge-border` use the
+same neutral `--ui-base` opacity mixes — never accent in border/divider formulas.
+Sidebar pane edges (left and right) use `--sidebar-edge-border`; in-panel
+dividers use `--ui-stroke-tertiary`. Overlay/dialog dividers use
+`--overlay-divider`.
+
+**Overlay menu rows:** dropdown/context/select item focus uses
+`--chrome-action-active` (neutral control fill). Do not route menu highlights
+through `--ui-bg-tertiary` — it still mixes accent and reads amber on warm skins.
 
 Never hardcode `border-gray-*`, `bg-white`, `text-black`, etc. The white tile in
 `BrandMark` is the one sanctioned literal (the mark needs a fixed backdrop).
@@ -157,7 +177,7 @@ Mirrors the repo TS style (see root `AGENTS.md`):
 ## Before you add something — checklist
 
 - [ ] Reuse a primitive (`Button`, `SearchField`, `SegmentedControl`,
-      `ListRow`, `Loader`, `ErrorState`, `LogView`) instead of forking one?
+      `ListRow`, `list-row`, `control-surface`, `Loader`, `ErrorState`, `LogView`) instead of forking one?
 - [ ] Tokens (`--ui-*`, `shadow-nous`, `--stroke-nous`) — zero raw colors /
       one-off shadows?
 - [ ] No `className` overriding a primitive's padding / size / radius / chrome?

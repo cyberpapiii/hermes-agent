@@ -2312,6 +2312,18 @@ export const ja = defineLocale({
         runningPrefixedTool: (prefix, action) => `${prefix} ${action}を実行中`,
         runningTool: action => `${action}を実行中`
       },
+      aggregation: {
+        ranCommand: (command: string) => `${command}を実行`,
+        ranCommandsExtra: (preview: string, extra: number) =>
+          `${preview} + ${extra}件のコマンドを実行`,
+        ranCommandCount: (count: number) => `${count}件のコマンドを実行`,
+        readFiles: (count: number) => (count === 1 ? '1件のファイルを読み取り' : `${count}件のファイルを読み取り`),
+        readAndListed: (count: number) => `${count}件のファイルを読み取り・一覧表示`,
+        exploredTools: (count: number) => `${count}件のツールを探索`,
+        ranSearches: (count: number) => (count === 1 ? '1件の検索を実行' : `${count}件の検索を実行`),
+        editedFiles: (count: number) => (count === 1 ? '1件のファイルを編集' : `${count}件のファイルを編集`),
+        ranActions: (count: number) => (count === 1 ? '1件のアクションを実行' : `${count}件のアクションを実行`)
+      },
       titles: {
         browser_click: {
           done: 'ページ要素をクリックしました',

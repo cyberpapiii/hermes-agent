@@ -6,23 +6,26 @@ import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import { AudioLines, iconSize, Layers3, Loader2, Square, SteeringWheel, Volume2, VolumeX } from '@/lib/icons'
 import { formatCombo } from '@/lib/keybinds/combo'
+import { composerIconButtonClass } from '@/components/ui/control-surface'
 import { cn } from '@/lib/utils'
 
 import type { ConversationStatus } from './hooks/use-voice-conversation'
 import { ModelPill } from './model-pill'
 import type { ChatBarState, VoiceStatus } from './types'
 
-export const ICON_BTN = 'size-(--composer-control-size) shrink-0 rounded-md'
-export const GHOST_ICON_BTN = cn(
-  ICON_BTN,
-  'text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground'
-)
+export const ICON_BTN = composerIconButtonClass
+export const GHOST_ICON_BTN = composerIconButtonClass
+export const COMPOSER_CONTROLS_ROW_CLASS =
+  'ml-auto flex h-(--composer-control-primary-size) shrink-0 items-center'
+export const COMPOSER_ICON_CLUSTER_CLASS =
+  'ml-(--composer-control-gap) flex items-center gap-(--composer-control-gap)'
+export const COMPOSER_PRIMARY_SLOT_CLASS = 'ml-(--composer-control-primary-gap) shrink-0'
 // Send/voice-conversation primary: solid foreground-on-background circle
 // (reads as black-on-white in light mode, white-on-black in dark mode) to
 // match the reference composer's high-contrast CTA. Keeps the pill itself
 // neutral and lets the action visually dominate the row.
 export const PRIMARY_ICON_BTN = cn(
-  'size-(--composer-control-primary-size,var(--composer-control-size)) shrink-0 rounded-full p-0',
+  'inline-flex size-(--composer-control-primary-size,var(--composer-control-size)) shrink-0 items-center justify-center rounded-full p-0',
   'bg-foreground text-background hover:bg-foreground/90',
   'disabled:bg-foreground/30 disabled:text-background disabled:opacity-100'
 )
@@ -88,64 +91,69 @@ export function ComposerControls({
   const showVoicePrimary = !busy && !hasComposerPayload
 
   return (
-    <div className="ml-auto flex shrink-0 items-center gap-(--composer-control-gap)">
+    <div className={COMPOSER_CONTROLS_ROW_CLASS} data-slot="composer-controls">
       <ModelPill compact={compactModelPill} disabled={disabled} model={state.model} />
-      {/* While the agent runs and the user is typing, steer takes over the mic's
-          slot rather than crowding the row with an extra button. */}
-      {canSteer ? (
-        <Tip label={steerTip}>
-          <Button
-            aria-label={steerLabel}
-            className={GHOST_ICON_BTN}
-            disabled={disabled}
-            onClick={onSteer}
-            size="icon"
-            type="button"
-            variant="ghost"
-          >
-            <SteeringWheel className={iconSize.sm} />
-          </Button>
-        </Tip>
-      ) : (
-        <DictationButton disabled={disabled} onToggle={onDictate} state={state.voice} status={voiceStatus} />
-      )}
-      <AutoSpeakButton active={autoSpeak} disabled={disabled} onToggle={onToggleAutoSpeak} />
-      {showVoicePrimary ? (
-        <Tip label={c.startVoice}>
-          <Button
-            aria-label={c.startVoice}
-            className={PRIMARY_ICON_BTN}
-            disabled={disabled}
-            onClick={() => {
-              triggerHaptic('open')
-              conversation.onStart()
-            }}
-            size="icon"
-            type="button"
-          >
-            <AudioLines className={iconSize.sm} />
-          </Button>
-        </Tip>
-      ) : (
-        <Tip label={busy ? (busyAction === 'queue' ? c.queueMessage : c.stop) : c.send}>
-          <Button
-            aria-label={busy ? (busyAction === 'queue' ? c.queueMessage : c.stop) : c.send}
-            className={PRIMARY_ICON_BTN}
-            disabled={disabled || !canSubmit}
-            type="submit"
-          >
-            {busy ? (
-              busyAction === 'queue' ? (
-                <Layers3 className={iconSize.sm} />
+      <div className={COMPOSER_ICON_CLUSTER_CLASS}>
+        {/* While the agent runs and the user is typing, steer takes over the mic's
+            slot rather than crowding the row with an extra button. */}
+        {canSteer ? (
+          <Tip label={steerTip}>
+            <Button
+              aria-label={steerLabel}
+              className={GHOST_ICON_BTN}
+              disabled={disabled}
+              onClick={onSteer}
+              size="inline"
+              type="button"
+              variant="ghost"
+            >
+              <SteeringWheel className={iconSize.sm} />
+            </Button>
+          </Tip>
+        ) : (
+          <DictationButton disabled={disabled} onToggle={onDictate} state={state.voice} status={voiceStatus} />
+        )}
+        <AutoSpeakButton active={autoSpeak} disabled={disabled} onToggle={onToggleAutoSpeak} />
+      </div>
+      <div className={COMPOSER_PRIMARY_SLOT_CLASS}>
+        {showVoicePrimary ? (
+          <Tip label={c.startVoice}>
+            <Button
+              aria-label={c.startVoice}
+              className={PRIMARY_ICON_BTN}
+              disabled={disabled}
+              onClick={() => {
+                triggerHaptic('open')
+                conversation.onStart()
+              }}
+              size="inline"
+              type="button"
+            >
+              <AudioLines className={iconSize.sm} />
+            </Button>
+          </Tip>
+        ) : (
+          <Tip label={busy ? (busyAction === 'queue' ? c.queueMessage : c.stop) : c.send}>
+            <Button
+              aria-label={busy ? (busyAction === 'queue' ? c.queueMessage : c.stop) : c.send}
+              className={PRIMARY_ICON_BTN}
+              disabled={disabled || !canSubmit}
+              size="inline"
+              type="submit"
+            >
+              {busy ? (
+                busyAction === 'queue' ? (
+                  <Layers3 className={iconSize.sm} />
+                ) : (
+                  <span className="block size-2.5 rounded-[0.1875rem] bg-current" />
+                )
               ) : (
-                <span className="block size-2.5 rounded-[0.1875rem] bg-current" />
-              )
-            ) : (
-              <Codicon name="arrow-up" size="0.875rem" />
-            )}
-          </Button>
-        </Tip>
-      )}
+                <Codicon name="arrow-up" size="0.875rem" />
+              )}
+            </Button>
+          </Tip>
+        )}
+      </div>
     </div>
   )
 }
@@ -176,18 +184,18 @@ function ConversationPill({
             : c.listening
 
   return (
-    <div className="ml-auto flex shrink-0 items-center gap-(--composer-control-gap)">
+    <div className={COMPOSER_CONTROLS_ROW_CLASS} data-slot="composer-controls">
       <Tip label={muted ? c.unmuteMic : c.muteMic}>
         <Button
           aria-label={muted ? c.unmuteMic : c.muteMic}
           aria-pressed={muted}
-          className={cn(GHOST_ICON_BTN, 'p-0', muted && 'bg-muted text-muted-foreground')}
+          className={cn(GHOST_ICON_BTN, muted && 'bg-muted text-muted-foreground')}
           disabled={disabled}
           onClick={() => {
             triggerHaptic('selection')
             onToggleMute()
           }}
-          size="icon"
+          size="inline"
           type="button"
           variant="ghost"
         >
@@ -197,7 +205,7 @@ function ConversationPill({
       {listening && (
         <Button
           aria-label={c.stopListening}
-          className="h-(--composer-control-size) shrink-0 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="h-(--composer-control-size) shrink-0 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-(--chrome-action-hover) hover:text-foreground"
           disabled={disabled}
           onClick={() => {
             triggerHaptic('submit')
@@ -274,7 +282,6 @@ function AutoSpeakButton({ active, disabled, onToggle }: { active: boolean; disa
         aria-pressed={active}
         className={cn(
           GHOST_ICON_BTN,
-          'p-0',
           active && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary'
         )}
         disabled={disabled}
@@ -282,7 +289,7 @@ function AutoSpeakButton({ active, disabled, onToggle }: { active: boolean; disa
           triggerHaptic(active ? 'close' : 'open')
           onToggle()
         }}
-        size="icon"
+        size="inline"
         type="button"
         variant="ghost"
       >
@@ -317,7 +324,6 @@ function DictationButton({
         aria-pressed={active}
         className={cn(
           GHOST_ICON_BTN,
-          'p-0',
           'data-[active=true]:bg-accent data-[active=true]:text-foreground',
           status === 'recording' && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
           status === 'transcribing' && 'bg-primary/10 text-primary'
@@ -328,7 +334,7 @@ function DictationButton({
           triggerHaptic(active ? 'close' : 'open')
           onToggle()
         }}
-        size="icon"
+        size="inline"
         type="button"
         variant="ghost"
       >

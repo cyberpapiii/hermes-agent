@@ -70,7 +70,7 @@ import { type DroppedFile, partitionDroppedFiles } from './hooks/use-composer-ac
 import { useFileDropZone } from './hooks/use-file-drop-zone'
 import { ScrollToBottomButton } from './scroll-to-bottom-button'
 import { SessionActionsMenu } from './sidebar/session-actions-menu'
-import { threadLoadingState } from './thread-loading'
+import { composerScopeKey, isChatBarDisabled, shouldShowChatBar, threadLoadingState } from './thread-loading'
 
 interface ChatViewProps extends Omit<React.ComponentProps<'div'>, 'onSubmit'> {
   gateway: HermesGateway | null
@@ -161,12 +161,12 @@ function ChatHeader({
           title={title}
         >
           <Button
-            className="pointer-events-auto flex h-6 min-w-0 max-w-full gap-1 overflow-hidden rounded-[var(--overlay-control-radius)] border border-transparent bg-transparent px-2 py-0 text-(--ui-text-secondary) hover:border-(--overlay-divider) hover:bg-(--ui-control-hover-background) hover:text-foreground data-[state=open]:border-(--overlay-divider) data-[state=open]:bg-(--ui-control-active-background) [-webkit-app-region:no-drag]"
+            className="pointer-events-auto flex h-6 min-w-0 max-w-full gap-1 overflow-hidden rounded-[var(--overlay-control-radius)] border border-transparent bg-transparent px-2 py-0 text-(--ui-text-secondary) hover:border-(--overlay-divider) hover:bg-(--chrome-action-hover) hover:text-foreground data-[state=open]:border-(--overlay-divider) data-[state=open]:bg-(--chrome-action-active) [-webkit-app-region:no-drag]"
             type="button"
             variant="ghost"
           >
             <h2 className="min-w-0 flex-1 truncate text-[0.75rem] font-medium leading-none">{title}</h2>
-            <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="chevron-down" size="0.8125rem" />
+            <Codicon className="shrink-0 text-(--ui-text-tertiary)" name="chevron-down" size="0.875rem" />
           </Button>
         </SessionActionsMenu>
       </div>
@@ -355,10 +355,14 @@ export function ChatView({
     !resumeExhausted && isRoutedSessionView && (routeSessionMismatch || (messagesEmpty && !activeSessionId))
 
   const threadLoading = threadLoadingState(loadingSession, busy, awaitingResponse, lastVisibleIsUser)
-  // Hide the composer in the exhausted error state too: there's no live runtime
-  // to send to until a retry rebinds one. Watch windows are pure spectators of a
-  // subagent run driven elsewhere — no composer, transcript is read-only.
-  const showChatBar = !loadingSession && !resumeExhausted && !isWatchWindow()
+  // Keep the composer mounted through session hydration — unmounting it on
+  // `loadingSession` caused a visible flash on every sidebar/route switch.
+  // Lock input instead (`chatBarDisabled`) until the runtime rebinds; per-session
+  // drafts still swap via `composerScopeKey`, which follows the routed id during
+  // the brief selected↔route mismatch window.
+  const showChatBar = shouldShowChatBar(resumeExhausted, isWatchWindow())
+  const chatBarDisabled = isChatBarDisabled(gatewayOpen, loadingSession)
+  const composerScope = composerScopeKey(routedSessionId, selectedSessionId)
   const threadKey = selectedSessionId || activeSessionId || (isRoutedSessionView ? location.pathname : 'new')
 
   const modelOptionsQuery = useQuery<ModelOptionsResponse>({
@@ -526,8 +530,8 @@ export function ChatView({
             <ChatBar
               busy={busy}
               cwd={currentCwd}
-              disabled={!gatewayOpen}
-              focusKey={activeSessionId}
+              disabled={chatBarDisabled}
+              focusKey={composerScope}
               gateway={gateway}
               maxRecordingSeconds={maxVoiceRecordingSeconds}
               onAddContextRef={onAddContextRef}
@@ -543,7 +547,7 @@ export function ChatView({
               onSteer={onSteer}
               onSubmit={onSubmit}
               onTranscribeAudio={onTranscribeAudio}
-              queueSessionKey={selectedSessionId}
+              queueSessionKey={composerScope}
               sessionId={activeSessionId}
               state={chatBarState}
             />

@@ -76,7 +76,7 @@ export function ModelVisibilityDialog({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="max-w-xs gap-0 overflow-hidden p-0">
         <DialogHeader className="px-3 pb-1 pt-3">
-          <DialogTitle className="text-[0.8125rem]">{copy.title}</DialogTitle>
+          <DialogTitle className="text-chrome">{copy.title}</DialogTitle>
         </DialogHeader>
 
         <div className="px-3 py-1.5">
@@ -114,7 +114,7 @@ export function ModelVisibilityDialog({
 
                     return (
                       <label
-                        className="flex cursor-pointer items-center gap-2 rounded-[var(--overlay-control-radius)] px-3 py-1 text-xs hover:bg-accent/50"
+                        className="flex cursor-pointer items-center gap-2 rounded-[var(--overlay-control-radius)] px-3 py-1 text-xs hover:bg-(--chrome-action-hover)/50"
                         key={key}
                       >
                         <span className="min-w-0 flex-1 truncate">

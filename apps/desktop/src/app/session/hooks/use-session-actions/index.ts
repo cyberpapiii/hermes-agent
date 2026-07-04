@@ -5,6 +5,7 @@ import type { NavigateFunction } from 'react-router-dom'
 import { deleteSession, getSessionMessages, setSessionArchived } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { preserveLocalAssistantErrors, toChatMessages } from '@/lib/chat-messages'
+import { replaceUsageForSession, seedUsageFromStoredTokens } from '@/lib/session-usage'
 import { setSessionYolo } from '@/lib/yolo-session'
 import { clearQueuedPrompts } from '@/store/composer-queue'
 import { $pinnedSessionIds } from '@/store/layout'
@@ -27,7 +28,6 @@ import {
   setCurrentBranch,
   setCurrentCwd,
   setCurrentServiceTier,
-  setCurrentUsage,
   setFreshDraftReady,
   setIntroSeed,
   setMessages,
@@ -117,12 +117,7 @@ export function useSessionActions({
       setSelectedStoredSessionId(null)
       selectedStoredSessionIdRef.current = null
       setMessages([])
-      setCurrentUsage({
-        calls: 0,
-        input: 0,
-        output: 0,
-        total: 0
-      })
+      replaceUsageForSession(null, {})
       setSessionStartedAt(null)
       setTurnStartedAt(null)
       // The composer's model/effort/fast is sticky UI state (persisted in
@@ -306,6 +301,7 @@ export function useSessionActions({
       // reselect) gives the bounded auto-retry counter a clean cycle, so the
       // chat view drops the error state and shows the loader again.
       setResumeExhaustedSessionId(current => (current === storedSessionId ? null : current))
+      replaceUsageForSession(null, {})
 
       // A warm cache entry is only trustworthy when it still BELONGS to the
       // session being resumed. A pooled profile backend that gets idle-reaped
@@ -393,23 +389,15 @@ export function useSessionActions({
           setSessionStartedAt(Date.now())
 
           try {
-            const usage = await requestGateway<UsageStats>('session.usage', { session_id: cachedRuntimeId })
+            await requestGateway('session.usage', { session_id: cachedRuntimeId })
 
             if (!isCurrentResume()) {
               return
             }
 
-            if (usage) {
-              setCurrentUsage(current => ({ ...current, ...usage }))
-            }
-
             return
           } catch {
-            // The cached runtime id was minted by a prior backend instance. A
-            // pooled profile backend that gets idle-reaped (pruneSecondaryGateways)
-            // and respawned across a profile swap mints fresh ids, so this mapping
-            // now 404s ("session not found"). Drop it and fall through to a full
-            // resume that rebinds a live runtime id.
+            // Stale runtime id after backend respawn — purge and fall through to full resume.
             if (!isCurrentResume()) {
               return
             }
@@ -437,12 +425,9 @@ export function useSessionActions({
       applyStoredSessionPreviewRuntimeInfo(stored)
 
       if (stored) {
-        setCurrentUsage(current => ({
-          ...current,
-          input: stored.input_tokens || 0,
-          output: stored.output_tokens || 0,
-          total: (stored.input_tokens || 0) + (stored.output_tokens || 0)
-        }))
+        seedUsageFromStoredTokens(stored.input_tokens || 0, stored.output_tokens || 0)
+      } else {
+        replaceUsageForSession(null, {})
       }
 
       let resumedRunning = false
@@ -843,12 +828,7 @@ export function useSessionActions({
           const stored = $sessions.get().find(session => sessionMatchesStoredId(session, storedSessionId))
 
           if (stored) {
-            setCurrentUsage(current => ({
-              ...current,
-              input: stored.input_tokens || 0,
-              output: stored.output_tokens || 0,
-              total: (stored.input_tokens || 0) + (stored.output_tokens || 0)
-            }))
+            seedUsageFromStoredTokens(stored.input_tokens || 0, stored.output_tokens || 0)
           }
 
           setMessages(previousMessages)

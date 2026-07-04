@@ -117,7 +117,7 @@ function StageRow({ descriptor, result, now }: StageRowProps) {
       case 'succeeded':
 
       case 'skipped':
-        return <Codicon className="text-muted-foreground" name="check" size="0.8125rem" />
+        return <Codicon className="text-muted-foreground" name="check" size="0.875rem" />
 
       case 'failed':
         return <ErrorIcon size="1rem" />

@@ -181,7 +181,7 @@ export function BootFailureOverlay() {
             <h2 className="text-[0.9375rem] font-semibold tracking-tight">
               {remoteReauth ? copy.remoteTitle : copy.title}
             </h2>
-            <p className="mt-1 text-[0.8125rem] leading-5 text-(--ui-text-tertiary)">
+            <p className="mt-1 text-chrome leading-5 text-(--ui-text-tertiary)">
               {remoteReauth ? copy.remoteDescription : copy.description}
             </p>
           </div>

@@ -419,6 +419,7 @@ export interface UsageStats {
   context_percent?: number
   context_used?: number
   cost_usd?: number
+  estimated_total?: number
   input: number
   output: number
   total: number

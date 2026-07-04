@@ -16,6 +16,7 @@ import {
 } from './format'
 import { findFirstUrl, hostnameOf, looksLikePath, looksLikeUrl } from './targets'
 import type {
+  BuildToolViewOptions,
   CountMetric,
   MessageRunningStateSlice,
   SearchResultRow,
@@ -30,6 +31,7 @@ import type {
 
 export * from './format'
 export * from './targets'
+export * from './tool-aggregation'
 export * from './types'
 
 const FILE_EDIT_TOOL_NAMES = new Set(['edit_file', 'patch', 'write_file'])
@@ -583,6 +585,119 @@ function firstStringField(record: Record<string, unknown>, keys: readonly string
   return ''
 }
 
+function bridgeToolTargetName(argsRecord: Record<string, unknown>): string {
+  return firstStringField(argsRecord, ['name', 'tool_name', 'skill', 'skill_name', 'path'])
+}
+
+function bridgeToolCallArguments(argsRecord: Record<string, unknown>): Record<string, unknown> {
+  const raw = argsRecord.arguments ?? argsRecord.args ?? argsRecord.parameters
+
+  if (isRecord(raw)) {
+    return raw
+  }
+
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw)
+
+      return isRecord(parsed) ? parsed : {}
+    } catch {
+      return {}
+    }
+  }
+
+  return {}
+}
+
+function bridgeToolDetailText(
+  part: ToolPart,
+  argsRecord: Record<string, unknown>,
+  resultRecord: Record<string, unknown>
+): string {
+  if (part.toolName === 'tool_call') {
+    const sections: string[] = []
+    const target = bridgeToolTargetName(argsRecord)
+    const callArgs = bridgeToolCallArguments(argsRecord)
+
+    if (target) {
+      sections.push(`Name: ${target}`)
+    }
+
+    if (Object.keys(callArgs).length) {
+      sections.push(`Arguments:\n${prettyJson(callArgs)}`)
+    }
+
+    const resultDetail =
+      formatToolResultSummary(part.result) ||
+      minimalValueSummary(part.result) ||
+      (Object.keys(resultRecord).length ? prettyJson(part.result) : '')
+
+    if (resultDetail && resultDetail !== '{}' && resultDetail !== '[]') {
+      sections.push(`Result:\n${resultDetail}`)
+    }
+
+    return sections.join('\n\n')
+  }
+
+  if (part.toolName === 'tool_describe' || part.toolName === 'describe_tool') {
+    const sections: string[] = []
+    const target = bridgeToolTargetName(argsRecord) || firstStringField(resultRecord, ['name'])
+    const description = firstStringField(resultRecord, ['description'])
+
+    if (target) {
+      sections.push(`Name: ${target}`)
+    }
+
+    if (description) {
+      sections.push(`Description: ${description}`)
+    }
+
+    const parameters = resultRecord.parameters
+
+    if (parameters !== undefined) {
+      sections.push(`Parameters:\n${prettyJson(parameters)}`)
+    }
+
+    const error = firstStringField(resultRecord, ['error'])
+
+    if (error) {
+      sections.push(`Error: ${error}`)
+    }
+
+    return sections.join('\n\n')
+  }
+
+  if (part.toolName === 'skill_view' || part.toolName === 'view_skill') {
+    const sections: string[] = []
+    const target = bridgeToolTargetName(argsRecord) || firstStringField(resultRecord, ['name', 'skill'])
+    const path = firstStringField(resultRecord, ['path'])
+    const description = firstStringField(resultRecord, ['description'])
+    const content = firstStringField(resultRecord, ['content', 'body', 'text'])
+
+    if (target) {
+      sections.push(`Name: ${target}`)
+    }
+
+    if (path) {
+      sections.push(`Path: ${path}`)
+    }
+
+    if (description) {
+      sections.push(`Description: ${description}`)
+    }
+
+    if (content) {
+      sections.push(content)
+    }
+
+    if (sections.length) {
+      return sections.join('\n\n')
+    }
+  }
+
+  return ''
+}
+
 function collectResultItems(value: unknown): unknown[] {
   if (Array.isArray(value)) {
     return value
@@ -1008,6 +1123,13 @@ function toolSubtitle(
     return cronjobSubtitle(argsRecord, resultRecord)
   }
 
+  if (toolName === 'tool_call') {
+    const callArgs = bridgeToolCallArguments(argsRecord)
+    const argPreview = compactPreview(prettyJson(callArgs), 96)
+
+    return argPreview || 'Invoked deferrable tool'
+  }
+
   return (
     compactPreview(formatToolResultSummary(part.result), 120) ||
     compactPreview(resultRecord, 120) ||
@@ -1120,6 +1242,12 @@ function toolDetailText(
 
   if (part.toolName === 'cronjob') {
     return cronjobDetail(argsRecord, resultRecord)
+  }
+
+  const bridgeDetail = bridgeToolDetailText(part, argsRecord, resultRecord)
+
+  if (bridgeDetail) {
+    return bridgeDetail
   }
 
   return fallbackDetailText(argsRecord, resultRecord)
@@ -1346,10 +1474,75 @@ function dynamicTitle(
     }
   }
 
+  if (part.toolName === 'tool_call') {
+    const target = bridgeToolTargetName(args)
+
+    if (target) {
+      return { title: compactPreview(target, 72) }
+    }
+  }
+
   return fallback
 }
 
-export function buildToolView(part: ToolPart, inlineDiff: string): ToolView {
+function toolBodyLikelyExpandable(
+  part: ToolPart,
+  argsRecord: Record<string, unknown>,
+  resultRecord: Record<string, unknown>,
+  error: string
+): boolean {
+  if (part.result === undefined) {
+    return false
+  }
+
+  if (error) {
+    return true
+  }
+
+  if (part.toolName === 'web_search') {
+    return extractSearchResults(part.result, 1).length > 0 || Boolean(contextValue(part.result).trim())
+  }
+
+  if (part.toolName === 'terminal' || part.toolName === 'execute_code') {
+    return Boolean(
+      firstStringField(resultRecord, ['output', 'stdout', 'stderr']) ||
+        (Array.isArray(resultRecord.lines) &&
+          resultRecord.lines.some(line => typeof line === 'string' && line.length > 0))
+    )
+  }
+
+  if (part.toolName === 'read_file') {
+    return Boolean(firstStringField(resultRecord, ['content', 'text', 'data', 'body']))
+  }
+
+  if (part.toolName === 'browser_snapshot') {
+    return Boolean(firstStringField(resultRecord, ['snapshot']))
+  }
+
+  if (isFileEditTool(part.toolName)) {
+    if (inlineDiffFromResult(part.result)) {
+      return false
+    }
+
+    return Boolean(firstStringField(resultRecord, ['message', 'summary']) || Object.keys(resultRecord).length > 0)
+  }
+
+  if (bridgeToolDetailText(part, argsRecord, resultRecord)) {
+    return true
+  }
+
+  if (part.toolName === 'cronjob') {
+    return Boolean(cronjobDetail(argsRecord, resultRecord).trim())
+  }
+
+  return Boolean(contextValue(part.result).trim() || contextValue(part.args).trim() || Object.keys(resultRecord).length > 0)
+}
+
+export function buildToolView(
+  part: ToolPart,
+  inlineDiff: string,
+  { includeBody = true }: BuildToolViewOptions = {}
+): ToolView {
   const argsRecord = parseMaybeObject(part.args)
   const resultRecord = parseMaybeObject(part.result)
   const meta = toolMeta(part.toolName)
@@ -1374,6 +1567,31 @@ export function buildToolView(part: ToolPart, inlineDiff: string): ToolView {
     (isFileEditTool(part.toolName) && Boolean(baseSubtitle.trim()))
 
   const subtitle = titleEnriched && !error && !keepSubtitleWithTitle ? '' : baseSubtitle
+  const detailLabel = error ? 'Error details' : toolDetailLabel(part.toolName)
+
+  if (!includeBody) {
+    const resultCount = status === 'error' ? null : toolResultCount(part, argsRecord, resultRecord)
+
+    return {
+      bodyExpandable: toolBodyLikelyExpandable(part, argsRecord, resultRecord, error),
+      countLabel: resultCount ? formatCountLabel(resultCount) : undefined,
+      detail: '',
+      detailLabel,
+      durationLabel: durationLabel(resultRecord),
+      icon: meta.icon,
+      imageUrl: toolImageUrl(argsRecord, resultRecord),
+      inlineDiff,
+      previewTarget: toolPreviewTarget(part.toolName, argsRecord, resultRecord),
+      rawArgs: '',
+      rawResult: '',
+      status,
+      subtitle,
+      title,
+      titleAction: titleParts.action,
+      tone: meta.tone
+    }
+  }
+
   const detailBody = stripDividerLines(toolDetailText(part, argsRecord, resultRecord))
 
   const detail = error
@@ -1403,7 +1621,7 @@ export function buildToolView(part: ToolPart, inlineDiff: string): ToolView {
   return {
     countLabel: resultCount ? formatCountLabel(resultCount) : undefined,
     detail,
-    detailLabel: error ? 'Error details' : toolDetailLabel(part.toolName),
+    detailLabel,
     durationLabel: durationLabel(resultRecord),
     icon: meta.icon,
     imageUrl: toolImageUrl(argsRecord, resultRecord),

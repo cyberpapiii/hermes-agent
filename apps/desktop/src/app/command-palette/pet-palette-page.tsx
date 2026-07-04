@@ -13,6 +13,7 @@ import { useEffect, useMemo } from 'react'
 import { HUD_ITEM, HUD_TEXT } from '@/app/floating-hud'
 import { useGatewayRequest } from '@/app/gateway/hooks/use-gateway-request'
 import { PetThumb } from '@/components/pet/pet-thumb'
+import { listRowSurfaceVariants } from '@/components/ui/list-row'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import { Check, Egg, Loader2, PawPrint } from '@/lib/icons'
@@ -77,7 +78,7 @@ export function PetPalettePage({ search, onGenerate }: PetPalettePageProps) {
       {onGenerate && (
         <button
           className={cn(
-            'flex w-full items-center gap-2 rounded-md text-left text-foreground transition-colors hover:bg-(--chrome-action-hover)',
+            cn('flex w-full items-center gap-2 rounded-md text-left text-foreground', listRowSurfaceVariants()),
             HUD_ITEM,
             HUD_TEXT
           )}
@@ -92,7 +93,7 @@ export function PetPalettePage({ search, onGenerate }: PetPalettePageProps) {
         </button>
       )}
 
-      {error && <p className="px-2 pb-1 pt-1.5 text-[0.6875rem] text-(--ui-red)">{error}</p>}
+      {error && <p className="px-2 pb-1 pt-1.5 text-meta text-(--ui-red)">{error}</p>}
 
       {shown.length === 0 ? (
         <Status text={copy.empty} />
@@ -104,7 +105,7 @@ export function PetPalettePage({ search, onGenerate }: PetPalettePageProps) {
           return (
             <button
               className={cn(
-                'flex w-full items-center gap-2 rounded-md text-left transition-colors hover:bg-(--chrome-action-hover) disabled:opacity-60',
+                cn('flex w-full items-center gap-2 rounded-md text-left', listRowSurfaceVariants(), 'disabled:opacity-60'),
                 HUD_ITEM,
                 HUD_TEXT,
                 isActive && 'bg-(--chrome-action-hover)/70'
@@ -132,12 +133,12 @@ export function PetPalettePage({ search, onGenerate }: PetPalettePageProps) {
                     </span>
                   )}
                 </span>
-                <span className="truncate text-[0.6875rem] text-muted-foreground/80">
+                <span className="truncate text-meta text-muted-foreground/80">
                   {pet.slug}
                   {pet.installed ? ` · ${copy.installed}` : ''}
                 </span>
               </span>
-              <span className="ml-auto flex shrink-0 items-center text-[0.6875rem] text-muted-foreground">
+              <span className="ml-auto flex shrink-0 items-center text-meta text-muted-foreground">
                 {isBusy ? (
                   <Loader2 className="size-3 animate-spin" />
                 ) : isActive ? (
@@ -185,7 +186,7 @@ export function PetInlineToggle() {
         'flex shrink-0 items-center justify-center rounded-md p-1.5 transition-colors disabled:opacity-50',
         enabled
           ? 'bg-(--chrome-action-hover) text-foreground'
-          : 'text-muted-foreground hover:bg-(--chrome-action-hover)/60'
+          : cn('text-muted-foreground', listRowSurfaceVariants())
       )}
       disabled={Boolean(busy)}
       onClick={toggle}

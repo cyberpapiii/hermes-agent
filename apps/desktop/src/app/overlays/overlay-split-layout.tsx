@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 
 import { TabDropdown } from '@/components/ui/tab-dropdown'
+import { listRowButtonVariants } from '@/components/ui/list-row'
 import type { IconComponent } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 
@@ -86,19 +87,33 @@ export function OverlayMain({ children, className }: OverlayMainProps) {
   )
 }
 
+/** Keyed detail pane inside an overlay — plays a light enter when the key changes
+ *  (settings tab, command-center section, …). */
+export function OverlayMainPane({
+  children,
+  className,
+  paneKey
+}: {
+  children: ReactNode
+  className?: string
+  paneKey: string
+}) {
+  return (
+    <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', className)} data-slot="overlay-view-pane" key={paneKey}>
+      {children}
+    </div>
+  )
+}
+
 export function OverlayNavItem({ active, icon: Icon, label, nested, onClick, trailing }: OverlayNavItemProps) {
   return (
     <button
       className={cn(
-        'flex h-7 w-full items-center justify-start gap-2 rounded-[var(--overlay-control-radius)] border px-2 text-left text-[length:var(--conversation-text-font-size)] font-normal transition-colors',
-        nested
-          ? active
-            ? 'border-transparent bg-(--chrome-action-hover) font-medium text-foreground'
-            : 'border-transparent bg-transparent text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground'
-          : active
-            ? 'border-(--ui-stroke-tertiary) bg-(--ui-bg-tertiary) text-foreground'
-            : 'border-transparent bg-transparent text-(--ui-text-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground'
+        listRowButtonVariants({ active, size: 'sm' }),
+        nested && 'font-normal',
+        !nested && active && 'font-medium'
       )}
+      data-active={active}
       onClick={onClick}
       type="button"
     >

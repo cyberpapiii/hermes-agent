@@ -17,6 +17,7 @@ import type { DesktopMarketplaceSearchItem } from '@/global'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import { Check, Download, Loader2, Palette } from '@/lib/icons'
+import { listRowSurfaceVariants } from '@/components/ui/list-row'
 import { cn } from '@/lib/utils'
 import { installVscodeThemeFromMarketplace } from '@/themes/install'
 import { $marketplaceInstalls } from '@/themes/user-themes'
@@ -105,7 +106,7 @@ export function MarketplaceThemePage({ search, onPickTheme }: MarketplaceThemePa
 
   return (
     <div role="listbox">
-      {installError && <p className="px-2 pb-1 pt-1.5 text-[0.6875rem] text-(--ui-red)">{installError}</p>}
+      {installError && <p className="px-2 pb-1 pt-1.5 text-meta text-(--ui-red)">{installError}</p>}
       {results.map(item => {
         const busy = installingId === item.extensionId
         const done = installs.has(item.extensionId)
@@ -113,7 +114,8 @@ export function MarketplaceThemePage({ search, onPickTheme }: MarketplaceThemePa
         return (
           <button
             className={cn(
-              'flex w-full items-start rounded-md text-left transition-colors hover:bg-(--chrome-action-hover) disabled:opacity-60 aria-disabled:opacity-60',
+              'flex w-full items-start rounded-md text-left disabled:opacity-60 aria-disabled:opacity-60',
+              listRowSurfaceVariants(),
               HUD_ITEM,
               HUD_TEXT
             )}
@@ -127,12 +129,12 @@ export function MarketplaceThemePage({ search, onPickTheme }: MarketplaceThemePa
             <Palette className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
             <span className="flex min-w-0 flex-col">
               <span className="truncate font-medium">{item.displayName}</span>
-              <span className="truncate text-[0.6875rem] text-muted-foreground/80">
+              <span className="truncate text-meta text-muted-foreground/80">
                 {item.publisher}
                 {item.installs > 0 ? ` · ${copy.installs(compactNumber.format(item.installs))}` : ''}
               </span>
             </span>
-            <span className="ml-auto mt-0.5 flex shrink-0 items-center gap-1 text-[0.6875rem] text-muted-foreground">
+            <span className="ml-auto mt-0.5 flex shrink-0 items-center gap-1 text-meta text-muted-foreground">
               {busy ? (
                 <>
                   <Loader2 className="size-3 animate-spin" />

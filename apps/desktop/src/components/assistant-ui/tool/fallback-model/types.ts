@@ -27,7 +27,17 @@ export interface CountMetric {
   noun: string
 }
 
+export interface BuildToolViewOptions {
+  /** When false, skip expensive body serialization (detail, prettyJson, search
+   *  hits) and set {@link ToolView.bodyExpandable} instead so collapsed rows
+   *  can still show a disclosure caret without paying load cost up front. */
+  includeBody?: boolean
+}
+
 export interface ToolView {
+  /** Cheap hint that expanding the row would reveal body content. Populated when
+   *  {@link BuildToolViewOptions.includeBody} is false. */
+  bodyExpandable?: boolean
   countLabel?: string
   detail: string
   detailLabel: string

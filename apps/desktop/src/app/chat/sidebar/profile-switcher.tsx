@@ -417,7 +417,7 @@ function AddProfileButton({ label, onClick }: { label: string; onClick: () => vo
     <Tip label={label}>
       <button
         aria-label={label}
-        className="grid size-5 shrink-0 place-items-center rounded-[3px] text-(--ui-text-tertiary) opacity-55 transition hover:bg-(--ui-control-hover-background) hover:text-foreground hover:opacity-100"
+        className="grid size-5 shrink-0 place-items-center rounded-[var(--overlay-control-radius)] text-(--ui-text-tertiary) opacity-55 transition hover:bg-(--chrome-action-hover) hover:text-foreground hover:opacity-100"
         onClick={onClick}
         type="button"
       >
@@ -491,7 +491,7 @@ function ProfilePill({ active, glyph, label, onSelect }: ProfilePillProps) {
         aria-label={label}
         aria-pressed={active}
         className={cn(
-          'bg-transparent text-(--ui-text-tertiary) hover:bg-(--ui-control-hover-background) hover:text-foreground',
+          'bg-transparent text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground',
           active && 'text-foreground'
         )}
         onClick={onSelect}

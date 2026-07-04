@@ -74,10 +74,12 @@ function streamGlyph(entry: SubagentStreamEntry): ReactNode {
 }
 
 interface AgentsViewProps {
+  /** When true, parent owns OverlayView chrome (desktop route shell). */
+  embedded?: boolean
   onClose: () => void
 }
 
-export function AgentsView({ onClose }: AgentsViewProps) {
+export function AgentsView({ embedded = false, onClose }: AgentsViewProps) {
   const { t } = useI18n()
   const subagentsBySession = useStore($subagentsBySession)
 
@@ -87,7 +89,7 @@ export function AgentsView({ onClose }: AgentsViewProps) {
   const tree = useMemo(() => buildSubagentTree(allSubagents(subagentsBySession)), [subagentsBySession])
 
   return (
-    <Panel closeLabel={t.agents.close} onClose={onClose}>
+    <Panel closeLabel={t.agents.close} embedded={embedded} onClose={onClose}>
       {tree.length === 0 ? (
         <PanelEmpty description={t.agents.emptyDesc} icon="hubot" title={t.agents.emptyTitle} />
       ) : (

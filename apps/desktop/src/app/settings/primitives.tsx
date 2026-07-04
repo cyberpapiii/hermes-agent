@@ -22,7 +22,7 @@ export function Pill({ tone = 'muted', children }: { tone?: 'muted' | 'primary';
 
 export function SectionHeading({ icon: Icon, title, meta }: { icon: IconComponent; title: string; meta?: string }) {
   return (
-    <div className="mb-2.5 flex items-center gap-2 pt-2 text-[length:var(--conversation-text-font-size)] font-medium">
+    <div className="mb-2.5 flex items-center gap-2 pt-2 text-chrome font-medium">
       <Icon className="size-4 text-muted-foreground" />
       <span>{title}</span>
       {meta && <Pill>{meta}</Pill>}
@@ -42,18 +42,7 @@ export function NavLink({
   onClick: () => void
 }) {
   return (
-    <Button
-      className={cn(
-        'flex min-h-7 w-full justify-start gap-2 rounded-md px-2 text-left text-[length:var(--conversation-text-font-size)] transition',
-        active
-          ? 'bg-(--ui-bg-tertiary) text-foreground'
-          : 'text-(--ui-text-secondary) hover:bg-(--chrome-action-hover) hover:text-foreground'
-      )}
-      onClick={onClick}
-      size="sm"
-      type="button"
-      variant="ghost"
-    >
+    <Button data-active={active} onClick={onClick} size="sm" type="button" variant="listRow">
       <Icon className="size-4 shrink-0" />
       <span className="min-w-0 flex-1 truncate">{label}</span>
     </Button>
@@ -83,7 +72,8 @@ export function ListRow({
       <div
         className={cn(
           'grid gap-3 py-3',
-          !wide && '@2xl:grid-cols-[minmax(0,1fr)_minmax(15rem,22rem)] @2xl:items-center'
+          !wide && '@2xl:grid-cols-[minmax(0,1fr)_minmax(15rem,22rem)] @2xl:items-center',
+          wide && '@2xl:grid-cols-1 @2xl:items-start'
         )}
       >
         <div className="min-w-0">

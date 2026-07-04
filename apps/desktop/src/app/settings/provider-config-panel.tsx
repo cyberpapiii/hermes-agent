@@ -136,13 +136,13 @@ export function ProviderConfigPanel({ provider }: { provider: string }) {
     <section className="py-3">
       <button
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between gap-3 rounded-lg bg-background/60 px-3 py-2 text-left hover:bg-accent/50"
+        className="flex w-full items-center justify-between gap-3 rounded-lg bg-background/60 px-3 py-2 text-left hover:bg-(--chrome-action-hover)/50"
         onClick={() => setExpanded(open => !open)}
         type="button"
       >
         <span className="flex min-w-0 items-center gap-2">
           <DisclosureCaret open={expanded} />
-          <span className="text-[length:var(--conversation-text-font-size)] font-medium text-foreground">
+          <span className="text-chrome font-medium text-foreground">
             {config.label} settings
           </span>
           {secretFields.map(field => (

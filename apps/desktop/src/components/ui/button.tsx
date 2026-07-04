@@ -4,6 +4,8 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
+import { LIST_ROW_BUTTON_NAV } from './list-row'
+
 // Text+icon actions underline the label on hover, not the glyph.
 const TEXT_ACTION_ICON = '[&_.codicon]:no-underline [&_svg]:no-underline'
 
@@ -24,6 +26,7 @@ const buttonVariants = cva(
         secondary:
           'bg-(--ui-bg-quaternary) text-(--ui-text-primary) hover:bg-(--chrome-action-hover) hover:text-(--ui-text-primary)',
         ghost: 'text-(--ui-text-secondary) hover:bg-(--chrome-action-hover) hover:text-(--ui-text-primary)',
+        listRow: LIST_ROW_BUTTON_NAV,
         link: `text-primary underline-offset-4 decoration-current/20 hover:underline ${TEXT_ACTION_ICON}`,
         // Boxless inline-text action (no bg/border). Quiet by default — reads as
         // muted label text, underlines on hover (e.g. "Cancel", "Clear").
@@ -34,7 +37,7 @@ const buttonVariants = cva(
       },
       size: {
         default: 'px-3 py-1.5 has-[>svg]:px-2.5',
-        xs: "gap-1 px-2 py-0.5 text-[0.6875rem] leading-4 has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        xs: "gap-1 px-2 py-0.5 text-meta leading-4 has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: 'px-2.5 py-1 has-[>svg]:px-2',
         lg: 'px-5 py-2 text-sm leading-5 has-[>svg]:px-4',
         // Flush inline text action — no box padding/height. Pair with text/link
@@ -49,7 +52,7 @@ const buttonVariants = cva(
         'icon-sm': 'size-8 rounded-[var(--overlay-control-radius)]',
         'icon-lg': 'size-10 rounded-[var(--overlay-control-radius)]',
         'icon-titlebar':
-          'h-(--titlebar-control-height) w-(--titlebar-control-size) rounded-[6px] [&_.codicon]:text-[0.8125rem] [&_svg:not([class*=size-])]:size-[0.8125rem]'
+          'h-(--titlebar-control-height) w-(--titlebar-control-size) rounded-[6px] [&_.codicon]:text-chrome [&_svg:not([class*=size-])]:size-[0.875rem]'
       }
     },
     compoundVariants: [

@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useI18n } from '@/i18n'
 import { compactNumber } from '@/lib/format'
+import {
+  fetchSessionContextUsage,
+  getCachedContextBreakdown
+} from '@/lib/session-usage'
 import { cn } from '@/lib/utils'
 import type { ContextBreakdown, ContextUsageCategory, UsageStats } from '@/types/hermes'
 
@@ -14,8 +18,10 @@ interface ContextUsagePanelProps {
 export function ContextUsagePanel({ currentUsage, requestGateway, sessionId }: ContextUsagePanelProps) {
   const { t } = useI18n()
   const copy = t.shell.statusbar.contextUsagePanel
-  const [breakdown, setBreakdown] = useState<ContextBreakdown | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [breakdown, setBreakdown] = useState<ContextBreakdown | null>(() =>
+    sessionId ? getCachedContextBreakdown(sessionId) : null
+  )
+  const [loading, setLoading] = useState(() => Boolean(sessionId) && !getCachedContextBreakdown(sessionId))
 
   useEffect(() => {
     if (!sessionId) {
@@ -25,18 +31,21 @@ export function ContextUsagePanel({ currentUsage, requestGateway, sessionId }: C
       return
     }
 
-    let cancelled = false
-    setLoading(true)
+    const cached = getCachedContextBreakdown(sessionId)
 
-    void requestGateway<ContextBreakdown>('session.context_breakdown', { session_id: sessionId })
+    if (cached) {
+      setBreakdown(cached)
+      setLoading(false)
+    } else {
+      setLoading(true)
+    }
+
+    let cancelled = false
+
+    void fetchSessionContextUsage(sessionId, requestGateway)
       .then(data => {
-        if (!cancelled) {
+        if (!cancelled && data) {
           setBreakdown(data)
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setBreakdown(null)
         }
       })
       .finally(() => {
@@ -68,18 +77,21 @@ export function ContextUsagePanel({ currentUsage, requestGateway, sessionId }: C
   )
 
   const segmentTotal = categories.reduce((sum, category) => sum + category.tokens, 0) || contextUsed || 1
+  const usedSummary = compactNumber(contextUsed)
 
   return (
     <div className="flex w-72 flex-col gap-3 p-3 text-[0.75rem]" data-slot="context-usage-panel">
       <div className="flex items-baseline justify-between gap-2">
         <p className="font-medium text-foreground">{copy.title}</p>
 
-        <span className="text-[0.6875rem] text-muted-foreground">
-          {copy.tokenSummary(`~${compactNumber(contextUsed)}`, compactNumber(contextMax))}
+        <span className="text-[0.6875rem] text-muted-foreground transition-opacity duration-200">
+          {copy.tokenSummary(usedSummary, compactNumber(contextMax))}
         </span>
       </div>
 
-      <p className="text-[0.6875rem] text-foreground">{copy.percentFull(contextPercent)}</p>
+      <p className="text-[0.6875rem] text-foreground tabular-nums transition-[opacity] duration-200">
+        {copy.percentFull(contextPercent)}
+      </p>
 
       <ContextUsageBar categories={categories} segmentTotal={segmentTotal} />
 
@@ -97,9 +109,13 @@ export function ContextUsagePanel({ currentUsage, requestGateway, sessionId }: C
         ))}
       </ul>
 
-      {loading && <p className="text-[0.6875rem] text-muted-foreground">{copy.loading}</p>}
+      {loading && !categories.length ? (
+        <p className="text-[0.6875rem] text-muted-foreground">{copy.loading}</p>
+      ) : null}
 
-      {!loading && !categories.length && <p className="text-[0.6875rem] text-muted-foreground">{copy.empty}</p>}
+      {!loading && !categories.length ? (
+        <p className="text-[0.6875rem] text-muted-foreground">{copy.empty}</p>
+      ) : null}
     </div>
   )
 }
@@ -121,7 +137,7 @@ function ContextUsageBar({
     >
       {categories.map(category => (
         <span
-          className="h-full min-w-px"
+          className="h-full min-w-px transition-[width] duration-300 ease-out"
           key={category.id}
           style={{
             background: category.color,

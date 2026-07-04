@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { DisclosureCaret } from '@/components/ui/disclosure-caret'
 import { Kbd, KbdCombo } from '@/components/ui/kbd'
+import { iconButtonVariants } from '@/components/ui/control-surface'
+import { listRowSurfaceVariants } from '@/components/ui/list-row'
 import { useI18n } from '@/i18n'
 import {
   KEYBIND_ACTIONS,
@@ -16,6 +18,7 @@ import {
   type KeybindReadonly
 } from '@/lib/keybinds/actions'
 import { formatCombo } from '@/lib/keybinds/combo'
+import { cn } from '@/lib/utils'
 import { arraysEqual } from '@/lib/storage'
 import {
   $bindings,
@@ -118,7 +121,7 @@ function CategoryHeader({ label, onToggle, open }: { label: string; onToggle: ()
       <DisclosureCaret
         className="text-(--ui-text-tertiary) opacity-0 transition group-hover/kbd-cat:opacity-100"
         open={open}
-        size="0.6875rem"
+        size="0.75rem"
       />
     </button>
   )
@@ -127,7 +130,7 @@ function CategoryHeader({ label, onToggle, open }: { label: string; onToggle: ()
 function HeaderButton({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
   return (
     <Button className="shrink-0 text-[0.72rem]" onClick={onClick} size="xs" variant="text">
-      <Codicon name={icon} size="0.8125rem" />
+      <Codicon name={icon} size="0.875rem" />
       {label}
     </Button>
   )
@@ -149,12 +152,12 @@ function KeybindRow({ action }: { action: KeybindActionMeta }) {
     .find(Boolean)
 
   return (
-    <div className="group flex items-center gap-2.5 rounded-lg px-2.5 py-1 transition-colors hover:bg-(--chrome-action-hover)">
+    <div className={cn('group flex items-center gap-2.5 px-2.5 py-1', listRowSurfaceVariants())}>
       <span className="min-w-0 flex-1 truncate text-[0.82rem] text-foreground/90">{label}</span>
 
       {conflict && (
         <span className="flex size-4 items-center justify-center text-amber-500/90" title={k.conflictWith(conflict)}>
-          <Codicon name="warning" size="0.8125rem" />
+          <Codicon name="warning" size="0.875rem" />
         </span>
       )}
 
@@ -182,12 +185,12 @@ function KeybindRow({ action }: { action: KeybindActionMeta }) {
       ) : (
         <button
           aria-label={k.reset}
-          className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground/70 opacity-0 transition-all hover:bg-(--ui-control-active-background) hover:text-foreground group-hover:opacity-100"
+          className={iconButtonVariants({ size: 'sm', reveal: true })}
           onClick={() => resetBinding(action.id)}
           title={k.reset}
           type="button"
         >
-          <Codicon name="discard" size="0.8125rem" />
+          <Codicon name="discard" size="0.875rem" />
         </button>
       )}
     </div>

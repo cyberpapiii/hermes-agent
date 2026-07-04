@@ -13,8 +13,10 @@ import { HapticsProvider } from './components/haptics-provider'
 import { I18nProvider } from './i18n'
 import { installClipboardShim } from './lib/clipboard'
 import { queryClient } from './lib/query-client'
+import { ensureStartupMetrics, markStartup } from './lib/startup-metrics'
 import { ThemeProvider } from './themes/context'
 
+ensureStartupMetrics()
 installClipboardShim()
 
 // Dev-only: install __PERF_DRIVE__ + __PERF_PROBE__ on window so the
@@ -49,4 +51,5 @@ if (new URLSearchParams(window.location.search).get('win') === 'overlay') {
       </ErrorBoundary>
     </StrictMode>
   )
+  markStartup('root_rendered')
 }

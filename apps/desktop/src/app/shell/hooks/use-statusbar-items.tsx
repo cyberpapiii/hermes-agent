@@ -4,26 +4,31 @@ import { useCallback, useMemo } from 'react'
 import type { CommandCenterSection } from '@/app/command-center'
 import { $terminalTakeover, setTerminalTakeover } from '@/app/right-sidebar/store'
 import { ContextUsagePanel } from '@/app/shell/context-usage-panel'
+import { ContextUsageRing } from '@/app/shell/context-usage-ring'
 import { GatewayMenuPanel } from '@/app/shell/gateway-menu-panel'
 import { Codicon } from '@/components/ui/codicon'
+import { DiffCount } from '@/components/ui/diff-count'
 import { GlyphSpinner } from '@/components/ui/glyph-spinner'
 import { useI18n } from '@/i18n'
 import { Activity, AlertCircle, Clock, Command, Hash, Loader2, Terminal, Zap, ZapFilled } from '@/lib/icons'
 import type { RuntimeReadinessResult } from '@/lib/runtime-readiness'
-import { contextBarLabel, LiveDuration, usageContextLabel } from '@/lib/statusbar'
+import { LiveDuration } from '@/lib/statusbar'
+import { $statusbarContextReadout } from '@/lib/session-usage'
 import { cn } from '@/lib/utils'
 import { setGlobalYolo, setSessionYolo } from '@/lib/yolo-session'
+import { $repoStatus } from '@/store/coding-status'
+import { toggleReview } from '@/store/review'
 import {
   $activeSessionId,
   $busy,
-  $connection,
   $currentUsage,
+  $connection,
   $sessionStartedAt,
   $turnStartedAt,
   $yoloActive,
   setYoloActive
 } from '@/store/session'
-import { $subagentsBySession, activeSubagentCount, failedSubagentCount } from '@/store/subagents'
+import { $subagentStatusbarCounts } from '@/store/subagents'
 import { $gatewayRestarting } from '@/store/system-actions'
 import {
   $backendUpdateApply,
@@ -37,6 +42,7 @@ import type { StatusResponse } from '@/types/hermes'
 
 import { CRON_ROUTE } from '../../routes'
 import type { StatusbarItem, StatusbarSelectModifiers } from '../statusbar-controls'
+import { STATUSBAR_ICON_BADGE_CLASS, STATUSBAR_ICON_CLASS, STATUSBAR_ICON_ONLY_CLASS } from '../statusbar-controls'
 
 interface StatusbarItemsOptions {
   agentsOpen: boolean
@@ -76,10 +82,11 @@ export function useStatusbarItems({
   const yoloActive = useStore($yoloActive)
   const busy = useStore($busy)
   const currentUsage = useStore($currentUsage)
+  const contextReadout = useStore($statusbarContextReadout)
   const gatewayRestarting = useStore($gatewayRestarting)
   const sessionStartedAt = useStore($sessionStartedAt)
   const turnStartedAt = useStore($turnStartedAt)
-  const subagentsBySession = useStore($subagentsBySession)
+  const subagentCounts = useStore($subagentStatusbarCounts)
   const updateStatus = useStore($updateStatus)
   const updateApply = useStore($updateApply)
   const backendUpdateStatus = useStore($backendUpdateStatus)
@@ -87,8 +94,11 @@ export function useStatusbarItems({
   const desktopVersion = useStore($desktopVersion)
   const connection = useStore($connection)
 
-  const contextUsage = useMemo(() => usageContextLabel(currentUsage), [currentUsage])
-  const contextBar = useMemo(() => contextBarLabel(currentUsage), [currentUsage])
+  const repoStatus = useStore($repoStatus)
+
+  const usageSynced = contextReadout.synced
+  const contextUsage = contextReadout.label
+  const contextPercentValue = contextReadout.percent
 
   // Per-session approval bypass (same scope as the TUI's Shift+Tab). On a
   // new-chat draft (no runtime session yet) we arm locally; the session-create
@@ -145,14 +155,8 @@ export function useStatusbarItems({
   // The indicator must speak the same scope as the Spawn-tree panel it opens:
   // every session's subagents, never background system actions (gateway
   // restarts, toolset installs) which surface in their own panels.
-  const { subagentsFailed, subagentsRunning } = useMemo(() => {
-    const lists = Object.values(subagentsBySession)
-
-    return {
-      subagentsFailed: lists.reduce((sum, items) => sum + failedSubagentCount(items), 0),
-      subagentsRunning: lists.reduce((sum, items) => sum + activeSubagentCount(items), 0)
-    }
-  }, [subagentsBySession])
+  const subagentsRunning = subagentCounts.running
+  const subagentsFailed = subagentCounts.failed
 
   const gatewayOpen = gatewayState === 'open'
   const gatewayConnecting = gatewayState === 'connecting'
@@ -201,14 +205,12 @@ export function useStatusbarItems({
       .join(' · ')
 
     return {
-      className: !applying && behind > 0 ? 'text-primary hover:text-primary' : undefined,
-      detail: appVersion && sha && !applying && !remote ? sha : undefined,
+      className: cn(STATUSBAR_ICON_ONLY_CLASS, !applying && behind > 0 && 'text-primary hover:text-primary'),
       hidden: !appVersion && !sha,
-      icon: applying ? <Loader2 className="size-3 animate-spin" /> : <Hash className="size-3" />,
+      icon: applying ? <Loader2 className={cn(STATUSBAR_ICON_CLASS, 'animate-spin')} /> : <Hash className={STATUSBAR_ICON_CLASS} />,
       id: 'version-client',
-      label,
       onSelect: () => openUpdateOverlayFor('client'),
-      title: tooltip || undefined,
+      title: [label, tooltip].filter(Boolean).join(' · ') || undefined,
       variant: 'action'
     }
   }, [
@@ -252,13 +254,12 @@ export function useStatusbarItems({
       .join(' · ')
 
     return {
-      className: !applying && updateAvailable ? 'text-primary hover:text-primary' : undefined,
+      className: cn(STATUSBAR_ICON_ONLY_CLASS, !applying && updateAvailable && 'text-primary hover:text-primary'),
       hidden: !backendVersion,
-      icon: applying ? <Loader2 className="size-3 animate-spin" /> : <Hash className="size-3" />,
+      icon: applying ? <Loader2 className={cn(STATUSBAR_ICON_CLASS, 'animate-spin')} /> : <Hash className={STATUSBAR_ICON_CLASS} />,
       id: 'version-backend',
-      label,
       onSelect: () => openUpdateOverlayFor('backend'),
-      title: tooltip || undefined,
+      title: [label, tooltip].filter(Boolean).join(' · ') || undefined,
       variant: 'action'
     }
   }, [
@@ -272,66 +273,110 @@ export function useStatusbarItems({
     copy
   ])
 
+  // Branch + working-tree delta, relocated from the composer (Codex keeps the
+  // composer clean and tucks env/git state into quiet chrome). Click opens the
+  // review pane; ahead/behind ride in the tooltip.
+  const gitBranchItem = useMemo<StatusbarItem>(() => {
+    const coding = t.statusStack.coding
+    const hasLineDelta = !!repoStatus && (repoStatus.added > 0 || repoStatus.removed > 0)
+    const untrackedOnly = !!repoStatus && !hasLineDelta && repoStatus.untracked > 0
+
+    const title = repoStatus
+      ? [
+          coding.title,
+          repoStatus.ahead > 0 ? coding.ahead(repoStatus.ahead) : null,
+          repoStatus.behind > 0 ? coding.behind(repoStatus.behind) : null,
+          coding.review
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : undefined
+
+    return {
+      detail: hasLineDelta ? (
+        <DiffCount added={repoStatus.added} removed={repoStatus.removed} size="micro" />
+      ) : untrackedOnly ? (
+        <span className="leading-none">{coding.changed(repoStatus.untracked)}</span>
+      ) : undefined,
+      // Clamp long branch names so the strip never crowds out context usage.
+      className: 'max-w-40 shrink min-w-0',
+      hidden: !repoStatus,
+      icon: <Codicon className={STATUSBAR_ICON_CLASS} name="git-branch" />,
+      id: 'git-branch',
+      label: repoStatus ? (repoStatus.detached ? coding.detached : repoStatus.branch || coding.noBranch) : undefined,
+      onSelect: () => toggleReview(),
+      title,
+      variant: 'action'
+    }
+  }, [repoStatus, t.statusStack.coding])
+
   const coreLeftStatusbarItems = useMemo<readonly StatusbarItem[]>(
     () => [
+      // Icon-only chrome (labels live in tooltips): every glyph uses
+      // STATUSBAR_ICON_CLASS and icon-only hit targets share STATUSBAR_ICON_ONLY_CLASS.
       {
-        className: `w-7 justify-center px-0${commandCenterOpen ? ' bg-accent/55 text-foreground' : ''}`,
-        icon: <Command className="size-3.5" />,
+        className: cn(STATUSBAR_ICON_ONLY_CLASS, commandCenterOpen ? ' bg-accent/55 text-foreground' : ''),
+        icon: <Command className={STATUSBAR_ICON_CLASS} />,
         id: 'command-center',
         onSelect: toggleCommandCenter,
         title: commandCenterOpen ? copy.closeCommandCenter : copy.openCommandCenter,
         variant: 'action'
       },
       {
-        className: gatewayRestarting ? undefined : gatewayClassName,
-        detail: gatewayRestarting ? copy.gatewayRestarting : gatewayDetail,
+        className: cn(STATUSBAR_ICON_ONLY_CLASS, gatewayRestarting ? undefined : gatewayClassName),
         icon: gatewayRestarting ? (
-          <GlyphSpinner ariaLabel={copy.gatewayRestarting} className="size-3" />
+          <GlyphSpinner ariaLabel={copy.gatewayRestarting} className={STATUSBAR_ICON_CLASS} />
         ) : inferenceReady ? (
-          <Activity className="size-3" />
+          <Activity className={STATUSBAR_ICON_CLASS} />
         ) : (
-          <AlertCircle className="size-3" />
+          <AlertCircle className={STATUSBAR_ICON_CLASS} />
         ),
         id: 'gateway-health',
-        label: copy.gateway,
         menuClassName: 'w-72',
         menuContent: gatewayMenuContent,
-        title: inferenceStatus?.reason || copy.gatewayTitle,
+        title: [copy.gateway, gatewayRestarting ? copy.gatewayRestarting : gatewayDetail, inferenceStatus?.reason]
+          .filter(Boolean)
+          .join(' · '),
         variant: 'menu'
       },
       {
         className: cn(
+          subagentsRunning === 0 && subagentsFailed === 0 && STATUSBAR_ICON_ONLY_CLASS,
+          (subagentsRunning > 0 || subagentsFailed > 0) && STATUSBAR_ICON_BADGE_CLASS,
           agentsOpen && 'bg-accent/55 text-foreground',
           subagentsFailed > 0 && 'text-destructive hover:text-destructive'
         ),
-        detail:
+        // Counts are content, not chrome — keep them visible while active.
+        detail: subagentsRunning > 0 ? subagentsRunning : subagentsFailed > 0 ? subagentsFailed : undefined,
+        icon:
+          subagentsFailed > 0 ? (
+            <AlertCircle className={STATUSBAR_ICON_CLASS} />
+          ) : subagentsRunning > 0 ? (
+            <Loader2 className={cn(STATUSBAR_ICON_CLASS, 'animate-spin')} />
+          ) : (
+            <Codicon className={STATUSBAR_ICON_CLASS} name="hubot" />
+          ),
+        id: 'agents',
+        onSelect: openAgents,
+        title:
           subagentsRunning > 0
             ? copy.subagents(subagentsRunning)
             : subagentsFailed > 0
               ? copy.failed(subagentsFailed)
-              : undefined,
-        icon:
-          subagentsFailed > 0 ? (
-            <AlertCircle className="size-3" />
-          ) : subagentsRunning > 0 ? (
-            <Loader2 className="size-3 animate-spin" />
-          ) : (
-            <Codicon name="hubot" size="0.75rem" />
-          ),
-        id: 'agents',
-        label: copy.agents,
-        onSelect: openAgents,
-        title: agentsOpen ? copy.closeAgents : copy.openAgents,
+              : agentsOpen
+                ? copy.closeAgents
+                : copy.openAgents,
         variant: 'action'
       },
       {
-        icon: <Clock className="size-3" />,
+        className: STATUSBAR_ICON_ONLY_CLASS,
+        icon: <Clock className={STATUSBAR_ICON_CLASS} />,
         id: 'cron',
-        label: copy.cron,
         title: copy.openCron,
         to: CRON_ROUTE,
         variant: 'action'
-      }
+      },
+      gitBranchItem
     ],
     [
       agentsOpen,
@@ -341,6 +386,7 @@ export function useStatusbarItems({
       gatewayClassName,
       gatewayDetail,
       gatewayRestarting,
+      gitBranchItem,
       inferenceReady,
       inferenceStatus?.reason,
       openAgents,
@@ -355,40 +401,45 @@ export function useStatusbarItems({
       {
         detail: <LiveDuration since={turnStartedAt} />,
         hidden: !busy || !turnStartedAt,
-        icon: <Loader2 className="size-3 animate-spin" />,
+        icon: <Loader2 className={cn(STATUSBAR_ICON_CLASS, 'animate-spin')} />,
         id: 'running-timer',
-        label: copy.turnRunning,
-        title: copy.currentTurnElapsed,
+        title: `${copy.turnRunning} · ${copy.currentTurnElapsed}`,
         variant: 'text'
       },
       {
-        detail: contextBar || undefined,
-        hidden: !contextUsage,
+        hidden: !contextUsage && !activeSessionId && !sessionStartedAt,
+        icon: (
+          <ContextUsageRing percent={contextPercentValue} showLabel={false} size={12} strokeWidth={1.5} />
+        ),
         id: 'context-usage',
-        label: contextUsage,
+        label: `${contextPercentValue}%`,
         menuAlign: 'end',
         menuClassName: 'w-auto border-(--ui-stroke-secondary) p-0',
-        menuContent: (
-          <ContextUsagePanel currentUsage={currentUsage} requestGateway={requestGateway} sessionId={activeSessionId} />
+        menuContent: () => (
+          <ContextUsagePanel
+            currentUsage={currentUsage}
+            requestGateway={requestGateway}
+            sessionId={activeSessionId}
+          />
         ),
-        title: copy.openContextUsage,
+        title: [copy.openContextUsage, contextUsage].filter(Boolean).join(' · '),
         variant: 'menu'
       },
       {
         detail: <LiveDuration since={sessionStartedAt} />,
         hidden: !sessionStartedAt,
+        icon: <Clock className={STATUSBAR_ICON_CLASS} />,
         id: 'session-timer',
-        label: copy.session,
-        title: copy.runtimeSessionElapsed,
+        title: `${copy.session} · ${copy.runtimeSessionElapsed}`,
         variant: 'text'
       },
       {
-        className: 'px-1',
+        className: STATUSBAR_ICON_ONLY_CLASS,
         hidden: !showYoloToggle,
         icon: yoloActive ? (
-          <ZapFilled className="size-3.5 shrink-0" />
+          <ZapFilled className={cn(STATUSBAR_ICON_CLASS)} />
         ) : (
-          <Zap className="size-3.5 shrink-0 opacity-70" />
+          <Zap className={cn(STATUSBAR_ICON_CLASS, 'opacity-70')} />
         ),
         id: 'yolo',
         onSelect: modifiers => void toggleYolo(modifiers),
@@ -396,9 +447,9 @@ export function useStatusbarItems({
         variant: 'action'
       },
       {
-        className: `w-7 justify-center px-0${terminalTakeover ? ' bg-accent/55 text-foreground' : ''}`,
+        className: cn(STATUSBAR_ICON_ONLY_CLASS, terminalTakeover ? ' bg-accent/55 text-foreground' : ''),
         hidden: !chatOpen,
-        icon: <Terminal className="size-3.5" />,
+        icon: <Terminal className={STATUSBAR_ICON_CLASS} />,
         id: 'terminal',
         onSelect: () => setTerminalTakeover(!$terminalTakeover.get()),
         title: terminalTakeover ? copy.hideTerminal : copy.showTerminal,
@@ -413,10 +464,9 @@ export function useStatusbarItems({
       busy,
       chatOpen,
       clientVersionItem,
-      contextBar,
+      contextPercentValue,
       contextUsage,
       copy,
-      currentUsage,
       requestGateway,
       sessionStartedAt,
       showYoloToggle,

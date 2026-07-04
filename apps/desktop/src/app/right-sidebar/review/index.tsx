@@ -75,10 +75,10 @@ export function ReviewPane() {
     <aside
       aria-label={c.review}
       className={cn(
-        'before:pointer-events-none relative flex h-full w-full min-w-0 flex-col overflow-hidden border-(--ui-stroke-secondary) bg-(--ui-sidebar-surface-background) pt-(--titlebar-height) text-(--ui-text-tertiary)',
+        'before:pointer-events-none relative flex h-full w-full min-w-0 flex-col overflow-hidden border-t-0 border-b-0 bg-(--ui-sidebar-surface-background) pt-(--titlebar-height) text-(--ui-text-tertiary)',
         panesFlipped
-          ? 'border-r shadow-[inset_-0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
-          : 'border-l shadow-[inset_0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
+          ? 'border-l border-r-0 border-(--sidebar-edge-border) shadow-[inset_-0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
+          : 'border-r border-l-0 border-(--sidebar-edge-border) shadow-[inset_0.0625rem_0_0_color-mix(in_srgb,white_18%,transparent)]'
       )}
     >
       {(loading || isRepo) && (
@@ -95,7 +95,7 @@ export function ReviewPane() {
               size="icon-xs"
               variant="ghost"
             >
-              <Codicon name={treeMode === 'tree' ? 'list-flat' : 'list-tree'} size="0.8125rem" />
+              <Codicon name={treeMode === 'tree' ? 'list-flat' : 'list-tree'} size="0.875rem" />
             </Button>
           </Tip>
           <Tip label={c.stageAll}>
@@ -107,7 +107,7 @@ export function ReviewPane() {
               size="icon-xs"
               variant="ghost"
             >
-              <Codicon name="add" size="0.8125rem" />
+              <Codicon name="add" size="0.875rem" />
             </Button>
           </Tip>
           <Tip label={c.revertAll}>
@@ -119,7 +119,7 @@ export function ReviewPane() {
               size="icon-xs"
               variant="ghost"
             >
-              <Codicon name="discard" size="0.8125rem" />
+              <Codicon name="discard" size="0.875rem" />
             </Button>
           </Tip>
           <Tip label={t.rightSidebar.refreshTree}>
@@ -130,12 +130,12 @@ export function ReviewPane() {
               size="icon-xs"
               variant="ghost"
             >
-              <Codicon name="refresh" size="0.8125rem" spinning={loading} />
+              <Codicon name="refresh" size="0.875rem" spinning={loading} />
             </Button>
           </Tip>
           <Tip label={c.close}>
             <Button aria-label={c.close} className={ACTION_BTN} onClick={closeReview} size="icon-xs" variant="ghost">
-              <Codicon name="close" size="0.8125rem" />
+              <Codicon name="close" size="0.875rem" />
             </Button>
           </Tip>
         </RightSidebarSectionHeader>
@@ -158,7 +158,7 @@ export function ReviewPane() {
 
       {/* Selected file's diff — reuses the shiki-highlighted FileDiffPanel. */}
       {selectedFile && (
-        <div className="flex max-h-[55%] shrink-0 flex-col border-t border-(--ui-stroke-secondary)">
+        <div className="flex max-h-[55%] shrink-0 flex-col border-t border-(--ui-stroke-tertiary)">
           <div className="flex items-center gap-1 px-2.5 py-1.5" data-suppress-pane-reveal-side="">
             <span
               className="min-w-0 flex-1 truncate font-mono text-[0.66rem] text-(--ui-text-secondary)"

@@ -25,7 +25,7 @@ export function selectableCardClass({ active, prominent }: SelectableCardState):
     active
       ? 'border-primary bg-primary/[0.06] ring-2 ring-primary/20'
       : prominent
-        ? 'border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) hover:bg-(--chrome-action-hover)'
+        ? 'border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) hover:bg-(--chrome-row-hover)'
         : 'border-transparent bg-transparent text-(--ui-text-tertiary) hover:border-(--ui-stroke-tertiary) hover:bg-(--ui-bg-quinary)'
   )
 }

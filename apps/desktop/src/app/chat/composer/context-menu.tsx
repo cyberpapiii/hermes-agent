@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { listRowSurfaceVariants } from '@/components/ui/list-row'
 import { Kbd } from '@/components/ui/kbd'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
@@ -52,7 +53,7 @@ export function ContextMenu({
                 'data-[state=open]:bg-(--chrome-action-hover) data-[state=open]:text-foreground'
               )}
               disabled={!state.tools.enabled}
-              size="icon"
+              size="inline"
               type="button"
               variant="ghost"
             >
@@ -123,7 +124,10 @@ function PromptSnippetsDialog({ onInsertText, onOpenChange, open }: PromptSnippe
             return (
               <li key={key}>
                 <button
-                  className="group/snippet flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left transition-colors hover:border-(--ui-stroke-tertiary) hover:bg-(--ui-control-hover-background) focus-visible:border-(--ui-stroke-tertiary) focus-visible:bg-(--ui-control-hover-background) focus-visible:outline-none"
+                  className={cn(
+                    'group/snippet flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-transparent px-2.5 py-2 text-left hover:border-(--ui-stroke-tertiary) focus-visible:border-(--ui-stroke-tertiary) focus-visible:bg-(--chrome-row-hover) focus-visible:outline-none',
+                    listRowSurfaceVariants()
+                  )}
                   onClick={() => {
                     onInsertText(snippet.text)
                     onOpenChange(false)

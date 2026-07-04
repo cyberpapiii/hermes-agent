@@ -500,11 +500,11 @@ const HEADING_SIZES: Record<'h1' | 'h2' | 'h3' | 'h4', string> = {
   h1: 'text-[1rem] tracking-tight',
   h2: 'text-[0.9375rem] tracking-tight',
   h3: 'text-[0.875rem]',
-  h4: 'text-[0.8125rem]'
+  h4: 'text-chrome'
 }
 
 const MARKDOWN_CONTAINER_CLASS_NAME = cn(
-  'aui-md prose w-full max-w-none overflow-hidden text-[length:var(--conversation-text-font-size)] leading-(--dt-line-height) text-foreground',
+  'aui-md prose w-full max-w-none overflow-hidden text-chrome leading-(--dt-line-height) text-foreground',
   'prose-p:leading-(--dt-line-height) prose-li:leading-(--dt-line-height)',
   'prose-headings:text-foreground prose-strong:text-foreground',
   'prose-a:break-words prose-p:[overflow-wrap:anywhere]',
@@ -622,7 +622,7 @@ function MarkdownTextSurface({ containerClassName, containerProps }: MarkdownTex
           <div className="aui-md-table my-2 max-w-full overflow-x-auto rounded-[var(--message-panel-radius)] border-0 bg-(--message-panel-fill) shadow-[var(--shadow-message-panel)]">
             <table
               className={cn(
-                'm-0 w-full min-w-[18rem] border-collapse text-[0.8125rem] [&_tr]:border-b [&_tr]:border-border last:[&_tr]:border-0',
+                'm-0 w-full min-w-[18rem] border-collapse text-chrome [&_tr]:border-b [&_tr]:border-border last:[&_tr]:border-0',
                 className
               )}
               {...props}
@@ -642,7 +642,7 @@ function MarkdownTextSurface({ containerClassName, containerProps }: MarkdownTex
           />
         ),
         td: ({ className, ...props }: ComponentProps<'td'>) => (
-          <td className={cn('px-2.5 py-1.5 align-top text-[0.8125rem] leading-snug', className)} {...props} />
+          <td className={cn('px-2.5 py-1.5 align-top text-chrome leading-snug', className)} {...props} />
         ),
         img: MarkdownImage,
         // ```mermaid / ```svg fences route to their lazy renderers; every other

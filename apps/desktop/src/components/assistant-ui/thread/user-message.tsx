@@ -3,9 +3,13 @@ import { type FC, type ReactNode, useCallback, useRef, useState } from 'react'
 
 import { DirectiveContent } from '@/components/assistant-ui/directive-text'
 import { messageAttachmentRefs, messageContentText } from '@/components/assistant-ui/thread/content'
+import { formatMessageClockTime } from '@/components/assistant-ui/thread/timestamp'
 import { type RestoreMessageTarget } from '@/components/assistant-ui/thread/types'
 import { UserMessageText } from '@/components/assistant-ui/thread/user-message-text'
+import { TooltipIconButton } from '@/components/assistant-ui/tooltip-icon-button'
+import { iconButtonVariants } from '@/components/ui/control-surface'
 import { Codicon } from '@/components/ui/codicon'
+import { CopyButton } from '@/components/ui/copy-button'
 import { useResizeObserver } from '@/hooks/use-resize-observer'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
@@ -30,7 +34,11 @@ export function StickyHumanMessageContainer({
     // while attachments below it scroll away.
     <>
       <div
-        className="group/user-message sticky z-40 -mx-4 flex w-[calc(100%+2rem)] min-w-0 max-w-none flex-col items-stretch gap-0 self-end overflow-visible bg-(--ui-chat-surface-background) px-4 pb-(--conversation-turn-gap) pt-1"
+        // No container background: the bubble now hugs its content (w-fit),
+        // so a full-width fill reads as a solid band behind the turn. The
+        // bubble surface itself is opaque and masks content scrolling under
+        // it while pinned.
+        className="group/user-message sticky z-40 -mx-4 flex w-[calc(100%+2rem)] min-w-0 max-w-none flex-col items-stretch gap-0 self-end overflow-visible px-4 pb-(--conversation-turn-gap) pt-1"
         data-message-id={messageId}
         data-role="user"
         data-slot="aui_user-message-root"
@@ -53,12 +61,11 @@ export function StickyHumanMessageContainer({
 // so without the carve-out, clicking a stuck bubble drags the window instead of
 // opening the edit composer.
 export const USER_BUBBLE_BASE_CLASS =
-  'composer-human-message standalone-glass relative flex w-full min-w-0 max-w-full flex-col gap-1.5 overflow-y-auto rounded-xl border bg-(--dt-user-bubble) px-3 py-2 text-left [-webkit-app-region:no-drag]'
+  'composer-human-message standalone-glass relative flex w-full min-w-0 max-w-full flex-col gap-1.5 overflow-y-auto rounded-xl border bg-(--dt-user-bubble) px-4 py-2.5 text-left [-webkit-app-region:no-drag]'
 
-export const USER_ACTION_ICON_BUTTON_CLASS =
-  'grid place-items-center rounded-md bg-transparent text-(--ui-text-secondary) transition-colors hover:bg-(--ui-control-active-background) hover:text-foreground disabled:cursor-default disabled:text-(--ui-text-quaternary) disabled:opacity-70'
+export const USER_ACTION_ICON_BUTTON_CLASS = iconButtonVariants({ size: 'xs' })
 
-export const USER_ACTION_ICON_SIZE = '0.6875rem'
+export const USER_ACTION_ICON_SIZE = '0.75rem'
 export const StopGlyph = <StopFilled aria-hidden className="size-3.5 -translate-y-px" />
 
 // Background-process notifications are injected into the conversation as user
@@ -75,7 +82,7 @@ const ProcessNotificationNote: FC<{ text: string }> = ({ text }) => {
   const detail = newline === -1 ? '' : body.slice(newline + 1).trim()
 
   return (
-    <div className="flex max-w-[min(86%,44rem)] flex-col gap-0.5 self-center px-2 py-0.5 text-[0.6875rem] leading-5 text-muted-foreground/60">
+    <div className="flex max-w-[min(86%,44rem)] flex-col gap-0.5 self-center px-2 py-0.5 text-meta leading-5 text-muted-foreground/60">
       <span className="flex items-center gap-1.5">
         <Codicon className="shrink-0 text-muted-foreground/55" name="terminal" size="0.75rem" />
         <span className="wrap-anywhere">{headline}</span>
@@ -107,6 +114,7 @@ export const UserMessage: FC<{
   const content = useAuiState(s => s.message.content)
   const messageText = messageContentText(content)
   const threadRunning = useAuiState(s => s.thread.isRunning)
+  const createdAt = useAuiState(s => s.message.createdAt)
 
   const latestUserId = useAuiState(s => {
     for (let i = s.thread.messages.length - 1; i >= 0; i--) {
@@ -219,9 +227,17 @@ export const UserMessage: FC<{
 
   const bubbleClassName = cn(
     USER_BUBBLE_BASE_CLASS,
-    'cursor-pointer pr-9 text-[length:var(--conversation-text-font-size)] leading-(--dt-line-height) text-foreground/95 transition-colors',
+    // Codex-style: the read bubble hugs its content and pins right so user
+    // turns are visually distinct from full-width assistant work. Long
+    // prompts still wrap at the full column width (max-w-full). Controls and
+    // the timestamp live in the footer row BELOW the bubble, so no pr-9
+    // icon reservation — text gets the full symmetric px-3.
+    'ml-auto w-fit max-w-full',
+    'cursor-pointer text-chrome leading-(--dt-line-height) text-foreground/95 transition-colors',
     'border-(--ui-stroke-tertiary) hover:border-(--ui-stroke-secondary)'
   )
+
+  const timestampLabel = formatMessageClockTime(createdAt)
 
   const bubbleContent = hasBody && (
     // Render the user's text through a minimal markdown pipeline:
@@ -248,7 +264,7 @@ export const UserMessage: FC<{
           // scroll away behind the pinned bubble instead of riding along with
           // it. Image refs render as thumbnails, file refs as chips; no border.
           attachmentRefs.length > 0 ? (
-            <div className="flex flex-wrap gap-1 -mt-3 mb-2">
+            <div className="flex flex-wrap justify-end gap-1 -mt-3 mb-2">
               <DirectiveContent text={attachmentRefs.join(' ')} />
             </div>
           ) : null
@@ -256,7 +272,7 @@ export const UserMessage: FC<{
         messageId={messageId}
       >
         <ActionBarPrimitive.Root className="relative w-full max-w-full" data-slot="aui_user-bubble-actions">
-          <div className="human-message-with-todos-wrapper flex w-full flex-col gap-0">
+          <div className="human-message-with-todos-wrapper flex w-full flex-col items-end gap-0">
             <div className="relative w-full">
               {readOnly ? (
                 // Spectator transcript: clicking only toggles the clamp so the
@@ -293,44 +309,43 @@ export const UserMessage: FC<{
                   </button>
                 </ActionBarPrimitive.Edit>
               )}
-              {(showStop || showRestore) && (
-                <div className="pointer-events-none absolute right-2 bottom-2 z-10 flex items-center justify-center opacity-0 transition-opacity group-hover/user-message:opacity-100 group-focus-within/user-message:opacity-100">
-                  {showStop ? (
-                    <button
-                      aria-label={copy.stop}
-                      className={cn('pointer-events-auto size-5', USER_ACTION_ICON_BUTTON_CLASS)}
-                      onClick={event => {
-                        event.preventDefault()
-                        event.stopPropagation()
-                        void onCancel?.()
-                      }}
-                      title={copy.stop}
-                      type="button"
-                    >
+            </div>
+            {/* Codex-style footer: timestamp + controls sit UNDER the bubble,
+                right-aligned, hover-revealed — never inside the bubble. */}
+            <div
+              className={cn(
+                'flex w-full items-center justify-end gap-2 pt-1 pr-(--message-text-indent) pl-(--message-text-indent)',
+                'opacity-0 pointer-events-none transition-opacity',
+                'group-hover/user-message:pointer-events-auto group-hover/user-message:opacity-100',
+                'group-focus-within/user-message:pointer-events-auto group-focus-within/user-message:opacity-100'
+              )}
+            >
+              {timestampLabel && (
+                <span className="text-meta leading-none text-muted-foreground">{timestampLabel}</span>
+              )}
+              {(hasBody || showStop || showRestore) && (
+                <div className="flex items-center gap-2" data-slot="aui_msg-actions">
+                  {hasBody && (
+                    <CopyButton appearance="icon" buttonSize="icon" label={t.common.copy} text={messageText} />
+                  )}
+                  {showStop && (
+                    <TooltipIconButton onClick={() => void onCancel?.()} tooltip={copy.stop}>
                       {StopGlyph}
-                    </button>
-                  ) : (
-                    <button
-                      aria-label={copy.restoreCheckpoint}
-                      className={cn('pointer-events-auto size-6', USER_ACTION_ICON_BUTTON_CLASS)}
-                      onClick={event => {
-                        event.preventDefault()
-                        event.stopPropagation()
+                    </TooltipIconButton>
+                  )}
+                  {showRestore && (
+                    <TooltipIconButton
+                      onClick={() => {
                         triggerHaptic('selection')
                         onRequestRestoreConfirm?.(messageId, {
                           text: messageText,
                           userOrdinal: runtimeUserOrdinal
                         })
                       }}
-                      onPointerDown={event => {
-                        event.preventDefault()
-                        event.stopPropagation()
-                      }}
-                      title={copy.restoreFromHere}
-                      type="button"
+                      tooltip={copy.restoreFromHere}
                     >
-                      <Codicon name="discard" size="0.875rem" />
-                    </button>
+                      <Codicon name="discard" />
+                    </TooltipIconButton>
                   )}
                 </div>
               )}

@@ -9,6 +9,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { ChevronDown } from '@/lib/icons'
 import { formatModelStatusLabel } from '@/lib/model-status-label'
+import { controlRadiusClass } from '@/components/ui/control-surface'
 import { cn } from '@/lib/utils'
 import {
   $currentFastMode,
@@ -21,7 +22,8 @@ import {
 import type { ChatBarState } from './types'
 
 const PILL = cn(
-  'h-(--composer-control-size) max-w-40 shrink-0 gap-1 rounded-md px-2 text-xs font-normal',
+  'inline-flex h-(--composer-control-size) max-w-40 shrink-0 items-center justify-center gap-1 px-1.5 text-xs font-normal leading-none',
+  controlRadiusClass,
   'text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground'
 )
 
@@ -66,7 +68,7 @@ export function ModelPill({
   // padding, sized to match the other composer icon buttons.
   const pillClass = compact
     ? cn(
-        'size-(--composer-control-size) shrink-0 justify-center gap-0 rounded-md p-0',
+        cn('size-(--composer-control-size) shrink-0 justify-center gap-0 p-0', controlRadiusClass),
         'text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground'
       )
     : PILL
@@ -81,6 +83,7 @@ export function ModelPill({
           className={pillClass}
           disabled={disabled}
           onClick={() => setModelPickerOpen(true)}
+          size="inline"
           type="button"
           variant="ghost"
         >
@@ -94,7 +97,14 @@ export function ModelPill({
     <DropdownMenu onOpenChange={setOpen} open={open}>
       <Tip label={title} side="top">
         <DropdownMenuTrigger asChild>
-          <Button aria-label={title} className={pillClass} disabled={disabled} type="button" variant="ghost">
+          <Button
+            aria-label={title}
+            className={pillClass}
+            disabled={disabled}
+            size="inline"
+            type="button"
+            variant="ghost"
+          >
             {label}
           </Button>
         </DropdownMenuTrigger>

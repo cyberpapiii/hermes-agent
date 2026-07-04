@@ -1,10 +1,11 @@
 import { useStore } from '@nanostores/react'
-import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent as ReactKeyboardEvent, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { type NodeApi, type NodeRendererProps, type RowRendererProps, Tree, type TreeApi } from 'react-arborist'
 
 import { TreeSkeleton } from '@/components/chat/skeletons'
 import { Codicon } from '@/components/ui/codicon'
 import { useResizeObserver } from '@/hooks/use-resize-observer'
+import { useIsRenamingPath } from '@/hooks/use-is-renaming-path'
 import { cn } from '@/lib/utils'
 import { $repoChangeByPath, type RepoChangeKind } from '@/store/coding-status'
 import { $renamingPath, beginInlineRename } from '@/store/file-actions'
@@ -243,7 +244,7 @@ const CHANGE_TINT: Record<RepoChangeKind, string> = {
   modified: 'text-(--ui-yellow)'
 }
 
-function ProjectTreeRow({
+function ProjectTreeRowInner({
   changeKind,
   dragHandle,
   node,
@@ -259,8 +260,6 @@ function ProjectTreeRow({
   onPreviewFile?: (path: string) => void
   relativeTo?: null | string
 }) {
-  const renamingPath = useStore($renamingPath)
-
   if (!node.data) {
     return <div style={style} />
   }
@@ -268,7 +267,7 @@ function ProjectTreeRow({
   const isFolder = node.data.isDirectory
   const isPlaceholder = Boolean(node.data.placeholder)
   const isErrorPlaceholder = node.data.placeholder === 'error'
-  const editing = !isPlaceholder && renamingPath === node.data.id
+  const editing = useIsRenamingPath(isPlaceholder ? null : node.data.id)
 
   const row = (
     <div
@@ -362,3 +361,30 @@ function ProjectTreeRow({
     </FileEntryContextMenu>
   )
 }
+
+type ProjectTreeRowProps = NodeRendererProps<TreeNode> & {
+  changeKind?: RepoChangeKind
+  onAttachFile: (path: string) => void
+  onAttachFolder: (path: string) => void
+  onPreviewFile?: (path: string) => void
+  relativeTo?: null | string
+}
+
+function projectTreeRowPropsEqual(prev: ProjectTreeRowProps, next: ProjectTreeRowProps): boolean {
+  const prevData = prev.node.data
+  const nextData = next.node.data
+
+  return (
+    prevData?.id === nextData?.id &&
+    prevData?.name === nextData?.name &&
+    prevData?.placeholder === nextData?.placeholder &&
+    prevData?.isDirectory === nextData?.isDirectory &&
+    prev.changeKind === next.changeKind &&
+    prev.node.isOpen === next.node.isOpen &&
+    prev.node.isSelected === next.node.isSelected &&
+    prev.relativeTo === next.relativeTo &&
+    prev.style?.paddingLeft === next.style?.paddingLeft
+  )
+}
+
+const ProjectTreeRow = memo(ProjectTreeRowInner, projectTreeRowPropsEqual)

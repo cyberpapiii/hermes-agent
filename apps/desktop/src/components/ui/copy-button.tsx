@@ -1,5 +1,6 @@
 import * as React from 'react'
 
+import { iconButtonVariants } from '@/components/ui/control-surface'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -186,7 +187,7 @@ export function CopyButton({
         <button
           aria-label={ariaLabel}
           className={cn(
-            'inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[0.75rem] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40',
+            'inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[0.75rem] text-muted-foreground transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground disabled:opacity-40',
             className
           )}
           disabled={disabled}
@@ -204,10 +205,7 @@ export function CopyButton({
       <Tip label={feedbackLabel}>
         <button
           aria-label={ariaLabel}
-          className={cn(
-            'grid size-6 place-items-center rounded-md text-muted-foreground/70 opacity-0 transition-opacity hover:bg-accent/55 hover:text-foreground focus-visible:opacity-100 group-hover/tool-row:opacity-100 disabled:opacity-40',
-            className
-          )}
+          className={cn(iconButtonVariants({ reveal: true }), className)}
           disabled={disabled}
           onClick={event => void copy(event)}
           type="button"

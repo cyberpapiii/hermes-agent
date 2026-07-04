@@ -23,13 +23,11 @@ import { SIDEBAR_COLLAPSE_MEDIA_QUERY } from '../layout-constants'
 
 import { useWindowControlsOverlayWidth } from './hooks/use-window-controls-overlay-width'
 import { KeybindPanel } from './keybind-panel'
-import { StatusbarControls, type StatusbarItem } from './statusbar-controls'
 import { TITLEBAR_HEIGHT, titlebarControlsPosition } from './titlebar'
 import { TitlebarControls, type TitlebarTool } from './titlebar-controls'
 
 interface AppShellProps {
   children: ReactNode
-  leftStatusbarItems?: readonly StatusbarItem[]
   leftTitlebarTools?: readonly TitlebarTool[]
   // Fixed-position overlays that must share <main>'s stacking context so pane
   // resize handles (z-20) paint above them. The persistent terminal lives here:
@@ -42,7 +40,6 @@ interface AppShellProps {
   // force-collapse to hover-reveal overlays — so they cover the top-left traffic
   // lights (and zero the titlebar inset) even below the collapse breakpoint.
   previewPaneOpen?: boolean
-  statusbarItems?: readonly StatusbarItem[]
   terminalPaneOpen?: boolean
   titlebarTools?: readonly TitlebarTool[]
 }
@@ -64,13 +61,11 @@ const viewportIsFullscreen = () =>
 
 export function AppShell({
   children,
-  leftStatusbarItems,
   leftTitlebarTools,
   mainOverlays,
   onOpenSettings,
   overlays,
   previewPaneOpen = false,
-  statusbarItems,
   terminalPaneOpen = false,
   titlebarTools
 }: AppShellProps) {
@@ -214,10 +209,6 @@ export function AppShell({
             after PaneShell so it paints over pane content, but its z stays under
             the panes' z-20 resize handles, keeping every pane resizable. */}
         {mainOverlays}
-
-        {/* The compact pop-out drops the statusbar — it's a scratch window, not
-            the full shell. */}
-        {!isSecondaryWindow() && <StatusbarControls items={statusbarItems} leftItems={leftStatusbarItems} />}
       </main>
 
       {overlays}

@@ -2242,6 +2242,18 @@ export const zhHant = defineLocale({
         runningPrefixedTool: (prefix, action) => `正在執行${prefix}${action}`,
         runningTool: action => `正在執行 ${action}`
       },
+      aggregation: {
+        ranCommand: (command: string) => `執行 ${command}`,
+        ranCommandsExtra: (preview: string, extra: number) =>
+          `執行 ${preview} + ${extra} 條命令`,
+        ranCommandCount: (count: number) => `執行 ${count} 條命令`,
+        readFiles: (count: number) => (count === 1 ? '讀取 1 個檔案' : `讀取 ${count} 個檔案`),
+        readAndListed: (count: number) => `讀取並列出 ${count} 個檔案`,
+        exploredTools: (count: number) => `探索 ${count} 個工具`,
+        ranSearches: (count: number) => (count === 1 ? '執行 1 次搜尋' : `執行 ${count} 次搜尋`),
+        editedFiles: (count: number) => (count === 1 ? '編輯 1 個檔案' : `編輯 ${count} 個檔案`),
+        ranActions: (count: number) => (count === 1 ? '執行 1 個操作' : `執行 ${count} 個操作`)
+      },
       titles: {
         browser_click: { done: '已點擊頁面元素', pending: '正在點擊頁面元素', pendingAction: '正在點擊' },
         browser_fill: { done: '已填寫表單欄位', pending: '正在填寫表單欄位', pendingAction: '正在填寫' },

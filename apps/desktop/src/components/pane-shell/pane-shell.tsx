@@ -108,8 +108,8 @@ const SASH = {
 
 // Hover-reveal slide. The enter delay is a pure-CSS hover-intent gate: a fast
 // pass-by doesn't dwell on the trigger long enough for the delay to elapse.
-const HOVER_REVEAL_SLIDE_MS = 220
-const HOVER_REVEAL_ENTER_DELAY_MS = 130
+const HOVER_REVEAL_SLIDE_MS = 120
+const HOVER_REVEAL_ENTER_DELAY_MS = 60
 const HOVER_REVEAL_EASE = 'cubic-bezier(0.32,0.72,0,1)'
 // Offset shadow lifting the revealed panel off the content (same both sides;
 // the mirror axis is offset-x, which is 0). Same color on light + dark.
@@ -119,6 +119,8 @@ const HOVER_REVEAL_SHADOW = '0px -18px 18px -5px #00000012'
 // neighboring scroller's edge, so any overlap makes the scrollbar reveal the
 // pane on hover and swallow its clicks (#44140).
 const HOVER_REVEAL_TRIGGER_WIDTH = 14
+/** Left chat sidebar: wider hit target — window-edge trigger, less scrollbar conflict than right rail. */
+const HOVER_REVEAL_TRIGGER_WIDTH_LEFT = 24
 const HOVER_REVEAL_EDGE_GUTTER = 'calc(0.5rem + 2px)'
 
 // Fired (window CustomEvent<{ id }>) to toggle a force-collapsed pane's reveal
@@ -488,6 +490,8 @@ export function Pane({
   if (overlayActive) {
     const edge = side === 'left' ? 'left' : 'right'
     const offscreen = side === 'left' ? '-translate-x-[calc(100%+1rem)]' : 'translate-x-[calc(100%+1rem)]'
+    const revealTriggerWidth =
+      side === 'left' ? HOVER_REVEAL_TRIGGER_WIDTH_LEFT : HOVER_REVEAL_TRIGGER_WIDTH
 
     return (
       <div
@@ -504,7 +508,7 @@ export function Pane({
           aria-hidden="true"
           className="pointer-events-auto absolute inset-y-0 z-30 [-webkit-app-region:no-drag]"
           data-pane-reveal-trigger=""
-          style={{ [edge]: HOVER_REVEAL_EDGE_GUTTER, width: HOVER_REVEAL_TRIGGER_WIDTH }}
+          style={{ [edge]: HOVER_REVEAL_EDGE_GUTTER, width: revealTriggerWidth }}
         />
 
         {/* Keyed on side so flipping panes remounts off-screen on the new edge

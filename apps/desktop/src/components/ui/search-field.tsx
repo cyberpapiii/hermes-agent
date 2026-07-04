@@ -88,7 +88,7 @@ export function SearchField({
       ) : value ? (
         <Button
           aria-label={t.ui.search.clear}
-          className="shrink-0 text-muted-foreground/85 hover:bg-accent/60 hover:text-foreground"
+          className="shrink-0 text-muted-foreground/85 hover:bg-(--chrome-action-hover)/60 hover:text-foreground"
           onClick={clear}
           size="icon-xs"
           variant="ghost"

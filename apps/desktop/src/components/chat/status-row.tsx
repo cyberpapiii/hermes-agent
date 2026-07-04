@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 
+import { listRowSurfaceVariants } from '@/components/ui/list-row'
 import { cn } from '@/lib/utils'
 
 interface StatusRowProps {
@@ -35,9 +36,9 @@ export function StatusRow({
   return (
     <div
       className={cn(
-        'group/status-row flex min-h-6 items-center gap-2 rounded-md px-1.5 py-1',
-        // row-hover bundles cursor:pointer — only when the row actually activates.
-        onActivate ? 'row-hover' : 'hover:bg-(--ui-row-hover-background)',
+        'group/status-row flex min-h-6 items-center gap-2 px-1.5 py-1',
+        listRowSurfaceVariants(),
+        onActivate && 'cursor-pointer',
         className
       )}
       onClick={onActivate}

@@ -98,7 +98,7 @@ function ScopeChip({ active, label, onSelect }: { active: boolean; label: string
   return (
     <button
       className={cn(
-        'rounded-full border px-3 py-1 text-[length:var(--conversation-caption-font-size)] transition',
+        'rounded-full border px-3 py-1 text-caption transition',
         active
           ? 'border-(--ui-stroke-secondary) bg-(--ui-bg-tertiary) text-(--ui-text-primary)'
           : 'border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover)'
@@ -711,19 +711,19 @@ export function GatewaySettings() {
   return (
     <SettingsContent>
       <div className="mb-5">
-        <div className="flex items-center gap-2 text-[length:var(--conversation-text-font-size)] font-medium">
+        <div className="flex items-center gap-2 text-chrome font-medium">
           <Globe className="size-4 text-muted-foreground" />
           {g.title}
           {state.envOverride ? <Pill tone="primary">{g.envOverride}</Pill> : null}
         </div>
-        <p className="mt-2 max-w-2xl text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
+        <p className="mt-2 max-w-2xl text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
           {g.intro}
         </p>
       </div>
 
       {namedProfiles.length > 0 ? (
         <div className="mb-5 grid gap-2">
-          <div className="text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-secondary)">
+          <div className="text-caption font-medium text-(--ui-text-secondary)">
             {g.appliesTo}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -737,14 +737,14 @@ export function GatewaySettings() {
               />
             ))}
           </div>
-          <p className="text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
+          <p className="text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
             {scope === null ? g.defaultConnection : g.profileConnection(scope)}
           </p>
         </div>
       ) : null}
 
       {state.envOverride ? (
-        <div className="mb-5 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[length:var(--conversation-caption-font-size)] text-destructive">
+        <div className="mb-5 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-caption text-destructive">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <div>
             <div className="font-medium">{g.envOverrideTitle}</div>

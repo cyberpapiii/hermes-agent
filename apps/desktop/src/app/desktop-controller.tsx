@@ -1,12 +1,10 @@
 import { useStore } from '@nanostores/react'
 import { useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { BootFailureOverlay } from '@/components/boot-failure-overlay'
-import { DesktopInstallOverlay } from '@/components/desktop-install-overlay'
 import { GatewayConnectingOverlay } from '@/components/gateway-connecting-overlay'
-import { DesktopOnboardingOverlay } from '@/components/onboarding'
 import { Pane, PaneMain } from '@/components/pane-shell'
 import { RemoteDisplayBanner } from '@/components/remote-display-banner'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -87,25 +85,17 @@ import {
   PREVIEW_RAIL_PANE_WIDTH
 } from './chat/right-rail'
 import { ChatSidebar } from './chat/sidebar'
-import { CommandPalette } from './command-palette'
 import { useGatewayBoot } from './gateway/hooks/use-gateway-boot'
 import { useGatewayRequest } from './gateway/hooks/use-gateway-request'
 import { useKeybinds } from './hooks/use-keybinds'
 import { SIDEBAR_COLLAPSE_MEDIA_QUERY } from './layout-constants'
-import { ModelPickerOverlay } from './model-picker-overlay'
-import { ModelVisibilityOverlay } from './model-visibility-overlay'
-import { PetGenerateOverlay } from './pet-generate/pet-generate-overlay'
 import { RightSidebarPane } from './right-sidebar'
-import { FileActionDialogs } from './right-sidebar/file-actions'
-import { RemoteFolderPicker } from './right-sidebar/files/remote-picker'
 import { ReviewPane } from './right-sidebar/review'
 import { $terminalTakeover } from './right-sidebar/store'
 import { TerminalPaneChrome } from './right-sidebar/terminal/chrome'
 import { PersistentTerminal } from './right-sidebar/terminal/persistent'
 import { closeActiveTerminal } from './right-sidebar/terminal/terminals'
 import { CRON_ROUTE, NEW_CHAT_ROUTE, routeSessionId, sessionRoute, SETTINGS_ROUTE } from './routes'
-import { SessionPickerOverlay } from './session-picker-overlay'
-import { SessionSwitcher } from './session-switcher'
 import { useContextSuggestions } from './session/hooks/use-context-suggestions'
 import { useCwdActions } from './session/hooks/use-cwd-actions'
 import { useHermesConfig } from './session/hooks/use-hermes-config'
@@ -118,14 +108,16 @@ import { useSessionActions } from './session/hooks/use-session-actions'
 import { useSessionListActions } from './session/hooks/use-session-list-actions'
 import { useSessionStateCache } from './session/hooks/use-session-state-cache'
 import { AppShell } from './shell/app-shell'
+import { StatusbarControls } from './shell/statusbar-controls'
 import { useOverlayRouting } from './shell/hooks/use-overlay-routing'
 import { useStatusSnapshot } from './shell/hooks/use-status-snapshot'
 import { useStatusbarItems } from './shell/hooks/use-statusbar-items'
+import { useSessionUsageSync } from './shell/hooks/use-session-usage-sync'
 import { ModelMenuPanel } from './shell/model-menu-panel'
 import type { StatusbarItem } from './shell/statusbar-controls'
 import type { TitlebarTool } from './shell/titlebar-controls'
 import { useGroupRegistry } from './shell/use-group-registry'
-import { UpdatesOverlay } from './updates-overlay'
+import { OverlayContentLoading, OverlayView } from './overlays/overlay-view'
 
 const AgentsView = lazy(async () => ({ default: (await import('./agents')).AgentsView }))
 const ArtifactsView = lazy(async () => ({ default: (await import('./artifacts')).ArtifactsView }))
@@ -136,6 +128,53 @@ const MessagingView = lazy(async () => ({ default: (await import('./messaging'))
 const ProfilesView = lazy(async () => ({ default: (await import('./profiles')).ProfilesView }))
 const SettingsView = lazy(async () => ({ default: (await import('./settings')).SettingsView }))
 const SkillsView = lazy(async () => ({ default: (await import('./skills')).SkillsView }))
+const CommandPalette = lazy(async () => ({ default: (await import('./command-palette')).CommandPalette }))
+const ModelPickerOverlay = lazy(async () => ({ default: (await import('./model-picker-overlay')).ModelPickerOverlay }))
+const ModelVisibilityOverlay = lazy(async () => ({
+  default: (await import('./model-visibility-overlay')).ModelVisibilityOverlay
+}))
+const PetGenerateOverlay = lazy(async () => ({
+  default: (await import('./pet-generate/pet-generate-overlay')).PetGenerateOverlay
+}))
+const SessionPickerOverlay = lazy(async () => ({
+  default: (await import('./session-picker-overlay')).SessionPickerOverlay
+}))
+const SessionSwitcher = lazy(async () => ({ default: (await import('./session-switcher')).SessionSwitcher }))
+const FileActionDialogs = lazy(async () => ({
+  default: (await import('./right-sidebar/file-actions')).FileActionDialogs
+}))
+const RemoteFolderPicker = lazy(async () => ({
+  default: (await import('./right-sidebar/files/remote-picker')).RemoteFolderPicker
+}))
+const UpdatesOverlay = lazy(async () => ({ default: (await import('./updates-overlay')).UpdatesOverlay }))
+const DesktopOnboardingOverlay = lazy(async () => ({
+  default: (await import('@/components/onboarding')).DesktopOnboardingOverlay
+}))
+const DesktopInstallOverlay = lazy(async () => ({
+  default: (await import('@/components/desktop-install-overlay')).DesktopInstallOverlay
+}))
+
+function OverlayLazyRoute({
+  children,
+  onClose,
+  open,
+  viewKey
+}: {
+  children: ReactNode
+  onClose: () => void
+  open: boolean
+  viewKey: string
+}) {
+  if (!open) {
+    return null
+  }
+
+  return (
+    <OverlayView key={viewKey} onClose={onClose}>
+      <Suspense fallback={<OverlayContentLoading />}>{children}</Suspense>
+    </OverlayView>
+  )
+}
 
 // Latest cron-job sessions surfaced in the collapsed "Cron jobs" section. The
 // Cron sessions are written by a background scheduler tick (the desktop
@@ -261,10 +300,26 @@ export function DesktopController() {
   }, [chatOpen, filePreviewTarget, previewTarget])
 
   useEffect(() => {
-    startUpdatePoller()
+    const start = () => startUpdatePoller()
     const unsubscribe = window.hermesDesktop?.onOpenUpdatesRequested?.(() => openUpdatesWindow())
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number
+    }
+
+    if (typeof idleWindow.requestIdleCallback === 'function') {
+      const idleId = idleWindow.requestIdleCallback(start, { timeout: 3_000 })
+
+      return () => {
+        window.cancelIdleCallback?.(idleId)
+        unsubscribe?.()
+        stopUpdatePoller()
+      }
+    }
+
+    const timer = window.setTimeout(start, 1_500)
 
     return () => {
+      window.clearTimeout(timer)
       unsubscribe?.()
       stopUpdatePoller()
     }
@@ -997,6 +1052,8 @@ export function DesktopController() {
     startFreshSessionDraft
   })
 
+  useSessionUsageSync(requestGateway)
+
   const { leftStatusbarItems, statusbarItems } = useStatusbarItems({
     agentsOpen,
     chatOpen,
@@ -1047,89 +1104,104 @@ export function DesktopController() {
   const overlays = (
     <>
       <RemoteDisplayBanner />
-      {!isSecondaryWindow() && <DesktopInstallOverlay />}
       {!isSecondaryWindow() && (
-        <DesktopOnboardingOverlay
-          enabled={gatewayState === 'open'}
-          onCompleted={() => {
-            void refreshHermesConfig()
-            void refreshCurrentModel()
-            void queryClient.invalidateQueries({ queryKey: ['model-options'] })
-          }}
-          requestGateway={requestGateway}
-        />
-      )}
-      <ModelPickerOverlay gateway={gatewayRef.current || undefined} onSelect={selectModel} />
-      <SessionPickerOverlay onResume={resumeSession} />
-      <ModelVisibilityOverlay gateway={gatewayRef.current || undefined} onOpenProviders={openProviderSettings} />
-      <UpdatesOverlay />
-      <GatewayConnectingOverlay />
-      <BootFailureOverlay />
-      <CommandPalette />
-      <PetGenerateOverlay />
-      <SessionSwitcher />
-      <FileActionDialogs />
-      <RemoteFolderPicker />
-
-      {settingsOpen && (
         <Suspense fallback={null}>
-          <SettingsView
-            gateway={gatewayRef.current}
-            onClose={closeOverlayToPreviousRoute}
-            onConfigSaved={() => {
+          <DesktopInstallOverlay />
+        </Suspense>
+      )}
+      {!isSecondaryWindow() && (
+        <Suspense fallback={null}>
+          <DesktopOnboardingOverlay
+            enabled={gatewayState === 'open'}
+            onCompleted={() => {
               void refreshHermesConfig()
               void refreshCurrentModel()
               void queryClient.invalidateQueries({ queryKey: ['model-options'] })
             }}
-            onMainModelChanged={(provider, model) => {
-              setCurrentProvider(provider)
-              setCurrentModel(model)
-              updateModelOptionsCache(provider, model, true)
-              void refreshCurrentModel()
-              void queryClient.invalidateQueries({ queryKey: ['model-options'] })
-            }}
+            requestGateway={requestGateway}
           />
         </Suspense>
       )}
+      <Suspense fallback={null}>
+        <ModelPickerOverlay gateway={gatewayRef.current || undefined} onSelect={selectModel} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <SessionPickerOverlay onResume={resumeSession} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <ModelVisibilityOverlay gateway={gatewayRef.current || undefined} onOpenProviders={openProviderSettings} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <UpdatesOverlay />
+      </Suspense>
+      <GatewayConnectingOverlay />
+      <BootFailureOverlay />
+      <Suspense fallback={null}>
+        <CommandPalette />
+      </Suspense>
+      <Suspense fallback={null}>
+        <PetGenerateOverlay />
+      </Suspense>
+      <Suspense fallback={null}>
+        <SessionSwitcher />
+      </Suspense>
+      <Suspense fallback={null}>
+        <FileActionDialogs />
+      </Suspense>
+      <Suspense fallback={null}>
+        <RemoteFolderPicker />
+      </Suspense>
 
-      {commandCenterOpen && (
-        <Suspense fallback={null}>
-          <CommandCenterView
-            initialSection={commandCenterInitialSection}
-            onClose={closeOverlayToPreviousRoute}
-            onDeleteSession={removeSession}
-            onNavigateRoute={path => navigate(path)}
-            onOpenSession={sessionId => navigate(sessionRoute(sessionId))}
-          />
-        </Suspense>
-      )}
+      <OverlayLazyRoute onClose={closeOverlayToPreviousRoute} open={settingsOpen} viewKey="settings">
+        <SettingsView
+          embedded
+          gateway={gatewayRef.current}
+          onClose={closeOverlayToPreviousRoute}
+          onConfigSaved={() => {
+            void refreshHermesConfig()
+            void refreshCurrentModel()
+            void queryClient.invalidateQueries({ queryKey: ['model-options'] })
+          }}
+          onMainModelChanged={(provider, model) => {
+            setCurrentProvider(provider)
+            setCurrentModel(model)
+            updateModelOptionsCache(provider, model, true)
+            void refreshCurrentModel()
+            void queryClient.invalidateQueries({ queryKey: ['model-options'] })
+          }}
+        />
+      </OverlayLazyRoute>
 
-      {agentsOpen && (
-        <Suspense fallback={null}>
-          <AgentsView onClose={closeOverlayToPreviousRoute} />
-        </Suspense>
-      )}
+      <OverlayLazyRoute onClose={closeOverlayToPreviousRoute} open={commandCenterOpen} viewKey="command-center">
+        <CommandCenterView
+          embedded
+          initialSection={commandCenterInitialSection}
+          onClose={closeOverlayToPreviousRoute}
+          onDeleteSession={removeSession}
+          onNavigateRoute={path => navigate(path)}
+          onOpenSession={sessionId => navigate(sessionRoute(sessionId))}
+        />
+      </OverlayLazyRoute>
 
-      {cronOpen && (
-        <Suspense fallback={null}>
-          <CronView
-            onClose={closeOverlayToPreviousRoute}
-            onOpenSession={sessionId => navigate(sessionRoute(sessionId))}
-          />
-        </Suspense>
-      )}
+      <OverlayLazyRoute onClose={closeOverlayToPreviousRoute} open={agentsOpen} viewKey="agents">
+        <AgentsView embedded onClose={closeOverlayToPreviousRoute} />
+      </OverlayLazyRoute>
 
-      {profilesOpen && (
-        <Suspense fallback={null}>
-          <ProfilesView onClose={closeOverlayToPreviousRoute} />
-        </Suspense>
-      )}
+      <OverlayLazyRoute onClose={closeOverlayToPreviousRoute} open={cronOpen} viewKey="cron">
+        <CronView
+          embedded
+          onClose={closeOverlayToPreviousRoute}
+          onOpenSession={sessionId => navigate(sessionRoute(sessionId))}
+        />
+      </OverlayLazyRoute>
 
-      {starmapOpen && (
-        <Suspense fallback={null}>
-          <StarmapView onClose={closeOverlayToPreviousRoute} />
-        </Suspense>
-      )}
+      <OverlayLazyRoute onClose={closeOverlayToPreviousRoute} open={profilesOpen} viewKey="profiles">
+        <ProfilesView embedded onClose={closeOverlayToPreviousRoute} />
+      </OverlayLazyRoute>
+
+      <OverlayLazyRoute onClose={closeOverlayToPreviousRoute} open={starmapOpen} viewKey="starmap">
+        <StarmapView embedded onClose={closeOverlayToPreviousRoute} />
+      </OverlayLazyRoute>
     </>
   )
 
@@ -1275,7 +1347,7 @@ export function DesktopController() {
       <div
         className={cn(
           'relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-(--ui-editor-surface-background)',
-          terminalAsRow ? 'border-l border-(--ui-stroke-secondary) pt-0' : 'pt-(--titlebar-height)'
+          terminalAsRow ? 'border-l border-(--sidebar-edge-border) pt-0' : 'pt-(--titlebar-height)'
         )}
       >
         <TerminalPaneChrome />
@@ -1285,13 +1357,11 @@ export function DesktopController() {
 
   return (
     <AppShell
-      leftStatusbarItems={leftStatusbarItems}
       leftTitlebarTools={titlebarToolGroups.flat.left}
       mainOverlays={mainOverlays}
       onOpenSettings={openSettings}
       overlays={overlays}
       previewPaneOpen={chatOpen && Boolean(previewTarget || filePreviewTarget)}
-      statusbarItems={statusbarItems}
       terminalPaneOpen={terminalSidebarOpen}
       titlebarTools={titlebarToolGroups.flat.right}
     >
@@ -1311,42 +1381,52 @@ export function DesktopController() {
         </Pane>
       )}
       <PaneMain>
-        <Routes>
-          <Route element={chatView} index />
-          <Route element={chatView} path=":sessionId" />
-          <Route
-            element={
-              <Suspense fallback={null}>
-                <SkillsView setStatusbarItemGroup={setStatusbarItemGroup} />
-              </Suspense>
-            }
-            path="skills"
-          />
-          <Route
-            element={
-              <Suspense fallback={null}>
-                <MessagingView setStatusbarItemGroup={setStatusbarItemGroup} />
-              </Suspense>
-            }
-            path="messaging"
-          />
-          <Route
-            element={
-              <Suspense fallback={null}>
-                <ArtifactsView setStatusbarItemGroup={setStatusbarItemGroup} />
-              </Suspense>
-            }
-            path="artifacts"
-          />
-          <Route element={null} path="cron" />
-          <Route element={null} path="profiles" />
-          <Route element={null} path="settings" />
-          <Route element={null} path="command-center" />
-          <Route element={null} path="agents" />
-          <Route element={<Navigate replace to={NEW_CHAT_ROUTE} />} path="new" />
-          <Route element={<LegacySessionRedirect />} path="sessions/:sessionId" />
-          <Route element={<Navigate replace to={NEW_CHAT_ROUTE} />} path="*" />
-        </Routes>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <Routes>
+              <Route element={chatView} index />
+              <Route element={chatView} path=":sessionId" />
+              <Route
+                element={
+                  <Suspense fallback={null}>
+                    <SkillsView setStatusbarItemGroup={setStatusbarItemGroup} />
+                  </Suspense>
+                }
+                path="skills"
+              />
+              <Route
+                element={
+                  <Suspense fallback={null}>
+                    <MessagingView setStatusbarItemGroup={setStatusbarItemGroup} />
+                  </Suspense>
+                }
+                path="messaging"
+              />
+              <Route
+                element={
+                  <Suspense fallback={null}>
+                    <ArtifactsView setStatusbarItemGroup={setStatusbarItemGroup} />
+                  </Suspense>
+                }
+                path="artifacts"
+              />
+              <Route element={chatView} path="cron" />
+              <Route element={chatView} path="profiles" />
+              <Route element={chatView} path="settings" />
+              <Route element={chatView} path="command-center" />
+              <Route element={chatView} path="agents" />
+              <Route element={chatView} path="starmap" />
+              <Route element={<Navigate replace to={NEW_CHAT_ROUTE} />} path="new" />
+              <Route element={<LegacySessionRedirect />} path="sessions/:sessionId" />
+              <Route element={<Navigate replace to={NEW_CHAT_ROUTE} />} path="*" />
+            </Routes>
+          </div>
+          {/* Codex-style: status chrome lives under the main column only — the
+              sessions sidebar runs full window height beside it. */}
+          {!isSecondaryWindow() && (
+            <StatusbarControls items={statusbarItems} leftItems={leftStatusbarItems} />
+          )}
+        </div>
       </PaneMain>
       {/*
         Order within a side maps to column order. Default (rail on the right):

@@ -1,4 +1,4 @@
-import { atom } from 'nanostores'
+import { atom, computed } from 'nanostores'
 
 import { capitalize } from '@/lib/text'
 
@@ -261,6 +261,29 @@ export const activeSubagentCount = (items: readonly SubagentProgress[]) =>
 
 export const failedSubagentCount = (items: readonly SubagentProgress[]) =>
   items.filter(item => item.status === 'failed' || item.status === 'interrupted').length
+
+export interface SubagentStatusbarCounts {
+  failed: number
+  running: number
+}
+
+let cachedStatusbarCounts: SubagentStatusbarCounts = { failed: 0, running: 0 }
+
+/** Aggregate subagent counts with a stable reference when totals are unchanged —
+ *  avoids rebuilding the whole statusbar item list on stream/progress ticks. */
+export const $subagentStatusbarCounts = computed($subagentsBySession, bySession => {
+  const lists = Object.values(bySession)
+  const running = lists.reduce((sum, items) => sum + activeSubagentCount(items), 0)
+  const failed = lists.reduce((sum, items) => sum + failedSubagentCount(items), 0)
+
+  if (cachedStatusbarCounts.running === running && cachedStatusbarCounts.failed === failed) {
+    return cachedStatusbarCounts
+  }
+
+  cachedStatusbarCounts = { failed, running }
+
+  return cachedStatusbarCounts
+})
 
 /** Flatten every session's subagents — the scope the Spawn-tree panel and the
  *  status-bar indicator must agree on. */

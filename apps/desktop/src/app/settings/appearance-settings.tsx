@@ -157,7 +157,7 @@ function MarketplaceThemeResults({
   }
 
   const header = (
-    <p className="mb-2 mt-4 text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-tertiary)">
+    <p className="mb-2 mt-4 text-caption font-medium text-(--ui-text-tertiary)">
       From the VS Code Marketplace
     </p>
   )
@@ -166,7 +166,7 @@ function MarketplaceThemeResults({
     return (
       <>
         {header}
-        <p className="flex items-center gap-2 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+        <p className="flex items-center gap-2 text-caption text-(--ui-text-tertiary)">
           <Loader2 className="size-3.5 animate-spin" />
           {copy.loading}
         </p>
@@ -178,7 +178,7 @@ function MarketplaceThemeResults({
     return (
       <>
         {header}
-        <p className="text-[length:var(--conversation-caption-font-size)] text-(--ui-red)">{copy.error}</p>
+        <p className="text-caption text-(--ui-red)">{copy.error}</p>
       </>
     )
   }
@@ -189,7 +189,7 @@ function MarketplaceThemeResults({
     return (
       <>
         {header}
-        <p className="text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">{copy.empty}</p>
+        <p className="text-caption text-(--ui-text-tertiary)">{copy.empty}</p>
       </>
     )
   }
@@ -197,7 +197,7 @@ function MarketplaceThemeResults({
   return (
     <>
       {header}
-      {error && <p className="mb-2 text-[length:var(--conversation-caption-font-size)] text-(--ui-red)">{error}</p>}
+      {error && <p className="mb-2 text-caption text-(--ui-red)">{error}</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         {results.map(item => {
           const busy = installingId === item.extensionId
@@ -216,10 +216,10 @@ function MarketplaceThemeResults({
             >
               <Palette className="size-4 shrink-0 text-(--ui-text-tertiary)" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[length:var(--conversation-text-font-size)] font-medium">
+                <span className="block truncate text-chrome font-medium">
                   {item.displayName}
                 </span>
-                <span className="block truncate text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+                <span className="block truncate text-caption text-(--ui-text-tertiary)">
                   {item.publisher}
                   {item.installs > 0 ? ` · ${copy.installs(compactNumber.format(item.installs))}` : ''}
                 </span>
@@ -306,7 +306,7 @@ export function AppearanceSettings() {
     <SettingsContent>
       <div>
         <SectionHeading icon={Palette} title={a.title} />
-        <p className="max-w-2xl text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
+        <p className="max-w-2xl text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
           {a.intro}
         </p>
 
@@ -324,7 +324,7 @@ export function AppearanceSettings() {
                     and live-searches the VS Code Marketplace below. */}
                 <div className="mt-3">
                   <input
-                    className="w-full rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) px-3 py-1.5 text-[length:var(--conversation-caption-font-size)] outline-none placeholder:text-(--ui-text-tertiary) focus:border-(--ui-stroke-secondary)"
+                    className="w-full rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) px-3 py-1.5 text-caption outline-none placeholder:text-(--ui-text-tertiary) focus:border-(--ui-stroke-secondary)"
                     onChange={event => setQuery(event.target.value)}
                     placeholder="Search your themes or the VS Code Marketplace…"
                     spellCheck={false}
@@ -337,7 +337,7 @@ export function AppearanceSettings() {
                 <div className="mt-3 max-h-96 overflow-y-auto pr-1">
                   {filteredThemes.length === 0 ? (
                     needle ? (
-                      <p className="text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+                      <p className="text-caption text-(--ui-text-tertiary)">
                         No installed themes match "{query.trim()}".
                       </p>
                     ) : null
@@ -359,10 +359,10 @@ export function AppearanceSettings() {
                             >
                               <ThemePreview mode={resolvedMode} name={theme.name} />
                               <div className="mt-3 px-1">
-                                <div className="truncate text-[length:var(--conversation-text-font-size)] font-medium">
+                                <div className="truncate text-chrome font-medium">
                                   {theme.label}
                                 </div>
-                                <div className="mt-0.5 line-clamp-2 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
+                                <div className="mt-0.5 line-clamp-2 text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
                                   {theme.description}
                                 </div>
                               </div>
@@ -394,7 +394,7 @@ export function AppearanceSettings() {
                   <MarketplaceThemeResults installs={installs} onInstalled={name => setTheme(name)} query={query} />
                 </div>
                 {showProfileNote && (
-                  <p className="mt-3 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
+                  <p className="mt-3 text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
                     {a.themeProfileNote(activeProfileName)}
                   </p>
                 )}
@@ -449,7 +449,7 @@ export function AppearanceSettings() {
                   type="range"
                   value={translucency}
                 />
-                <span className="w-9 text-right text-[length:var(--conversation-caption-font-size)] tabular-nums text-(--ui-text-tertiary)">
+                <span className="w-9 text-right text-caption tabular-nums text-(--ui-text-tertiary)">
                   {translucency}%
                 </span>
               </div>

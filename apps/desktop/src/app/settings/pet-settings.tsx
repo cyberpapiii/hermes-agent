@@ -114,12 +114,12 @@ export function PetSettings() {
   return (
     <div>
       <SectionHeading icon={PawPrint} title={copy.title} />
-      <p className="max-w-2xl text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
+      <p className="max-w-2xl text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
         {copy.intro}
       </p>
 
       {staleBackend && (
-        <p className="mt-2 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) px-3 py-2 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
+        <p className="mt-2 rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) px-3 py-2 text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
           {copy.restartHint}
         </p>
       )}
@@ -129,7 +129,7 @@ export function PetSettings() {
           below={
             <>
               <input
-                className="mt-3 w-full rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) px-3 py-1.5 text-[length:var(--conversation-caption-font-size)] outline-none placeholder:text-(--ui-text-tertiary) focus:border-(--ui-stroke-secondary)"
+                className="mt-3 w-full rounded-lg border border-(--ui-stroke-tertiary) bg-(--ui-bg-quinary) px-3 py-1.5 text-caption outline-none placeholder:text-(--ui-text-tertiary) focus:border-(--ui-stroke-secondary)"
                 onChange={event => setQuery(event.target.value)}
                 placeholder={copy.searchPlaceholder}
                 spellCheck={false}
@@ -139,7 +139,7 @@ export function PetSettings() {
                   page (no layout thrash); the grid scrolls inside it. */}
               <div className="mt-3 h-72 overflow-y-auto pr-1">
                 {pets.length === 0 ? (
-                  <p className="text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+                  <p className="text-caption text-(--ui-text-tertiary)">
                     {copy.unreachable}
                   </p>
                 ) : shown.length === 0 ? (
@@ -171,7 +171,7 @@ export function PetSettings() {
                             />
                             <span className="min-w-0 flex-1">
                               <span className="flex items-center gap-1.5">
-                                <span className="truncate text-[length:var(--conversation-text-font-size)] font-medium">
+                                <span className="truncate text-chrome font-medium">
                                   {pet.displayName}
                                 </span>
                                 {pet.generated && (
@@ -180,7 +180,7 @@ export function PetSettings() {
                                   </span>
                                 )}
                               </span>
-                              <span className="block truncate text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+                              <span className="block truncate text-caption text-(--ui-text-tertiary)">
                                 {pet.slug}
                                 {pet.installed ? ` · ${copy.installedTag}` : ''}
                               </span>
@@ -225,7 +225,7 @@ export function PetSettings() {
                 )}
               </div>
               {/* Always-present status line so its appearance never shifts layout. */}
-              <p className="mt-2 min-h-4 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+              <p className="mt-2 min-h-4 text-caption text-(--ui-text-tertiary)">
                 {error ? (
                   <span className="text-(--ui-red)">{error}</span>
                 ) : sorted.length > RENDER_CAP ? (
@@ -271,7 +271,7 @@ export function PetSettings() {
                   type="range"
                   value={scale}
                 />
-                <span className="w-9 text-right text-[length:var(--conversation-caption-font-size)] tabular-nums text-(--ui-text-tertiary)">
+                <span className="w-9 text-right text-caption tabular-nums text-(--ui-text-tertiary)">
                   {`${Math.round(scale * 100)}%`}
                 </span>
               </div>

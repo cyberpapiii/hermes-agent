@@ -46,7 +46,7 @@ type EmptyStateTone = 'neutral' | 'warning'
 const TONE_STYLES: Record<EmptyStateTone, { cube: string; primary: string }> = {
   neutral: {
     cube: 'text-muted-foreground/35',
-    primary: 'border-border bg-background text-foreground hover:bg-accent'
+    primary: 'border-border bg-background text-foreground hover:bg-(--chrome-action-hover)'
   },
   warning: {
     cube: 'text-amber-500/70 dark:text-amber-300/70',
@@ -124,7 +124,7 @@ export function PreviewEmptyState({
             )}
             {secondaryAction && (
               <button
-                className="text-[0.6875rem] font-medium text-muted-foreground underline decoration-current/20 underline-offset-4 transition-colors hover:text-foreground disabled:cursor-default disabled:text-muted-foreground/55 disabled:no-underline"
+                className="text-meta font-medium text-muted-foreground underline decoration-current/20 underline-offset-4 transition-colors hover:text-foreground disabled:cursor-default disabled:text-muted-foreground/55 disabled:no-underline"
                 disabled={secondaryAction.disabled}
                 onClick={secondaryAction.onClick}
                 type="button"
@@ -404,7 +404,7 @@ function EditControls({
   return (
     <>
       <button
-        className="flex items-center gap-1 rounded-md px-1.5 text-[0.625rem] font-bold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="flex items-center gap-1 rounded-md px-1.5 text-[0.625rem] font-bold text-muted-foreground transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground"
         onClick={onCancel}
         type="button"
       >

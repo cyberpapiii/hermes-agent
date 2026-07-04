@@ -4,7 +4,9 @@ import { normalizePersonalityValue } from '@/lib/chat-runtime'
 import { embeddedImageUrls, textWithoutEmbeddedImages } from '@/lib/embedded-images'
 import { requestDesktopOnboarding } from '@/store/onboarding'
 import { $activeGatewayProfile, $profiles, normalizeProfileKey } from '@/store/profile'
+import { mergeUsageForActiveSession } from '@/lib/session-usage'
 import {
+  $activeSessionId,
   $currentCwd,
   $sessions,
   setCurrentBranch,
@@ -15,7 +17,6 @@ import {
   setCurrentProvider,
   setCurrentReasoningEffort,
   setCurrentServiceTier,
-  setCurrentUsage,
   setSessions,
   setYoloActive
 } from '@/store/session'
@@ -319,7 +320,11 @@ export function applyRuntimeInfo(info: SessionRuntimeInfo | undefined): SessionR
   }
 
   if (info.usage) {
-    setCurrentUsage(current => ({ ...current, ...info.usage }))
+    const sessionId = $activeSessionId.get()
+
+    if (sessionId) {
+      mergeUsageForActiveSession(sessionId, info.usage)
+    }
   }
 
   return sessionState

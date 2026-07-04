@@ -2528,6 +2528,18 @@ export const zh: Translations = {
         runningPrefixedTool: (prefix, action) => `正在运行${prefix}${action}`,
         runningTool: action => `正在运行 ${action}`
       },
+      aggregation: {
+        ranCommand: (command: string) => `运行 ${command}`,
+        ranCommandsExtra: (preview: string, extra: number) =>
+          `运行 ${preview} + ${extra} 条命令`,
+        ranCommandCount: (count: number) => `运行 ${count} 条命令`,
+        readFiles: (count: number) => (count === 1 ? '读取 1 个文件' : `读取 ${count} 个文件`),
+        readAndListed: (count: number) => `读取并列出 ${count} 个文件`,
+        exploredTools: (count: number) => `探索 ${count} 个工具`,
+        ranSearches: (count: number) => (count === 1 ? '运行 1 次搜索' : `运行 ${count} 次搜索`),
+        editedFiles: (count: number) => (count === 1 ? '编辑 1 个文件' : `编辑 ${count} 个文件`),
+        ranActions: (count: number) => (count === 1 ? '运行 1 个操作' : `运行 ${count} 个操作`)
+      },
       titles: {
         browser_click: { done: '已点击页面元素', pending: '正在点击页面元素', pendingAction: '正在点击' },
         browser_fill: { done: '已填写表单字段', pending: '正在填写表单字段', pendingAction: '正在填写' },

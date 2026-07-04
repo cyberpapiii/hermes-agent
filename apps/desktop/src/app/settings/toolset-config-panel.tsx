@@ -545,7 +545,7 @@ export function ToolsetConfigPanel({ toolset, onConfiguredChange }: ToolsetConfi
             <button
               aria-pressed={isActive}
               className={cn(
-                'flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition hover:bg-accent/50',
+                'flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left transition hover:bg-(--chrome-action-hover)/50',
                 isActive && 'bg-accent/40'
               )}
               onClick={() => void handleSelect(provider)}

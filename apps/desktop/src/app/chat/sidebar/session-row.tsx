@@ -1,5 +1,5 @@
-import { useStore } from '@nanostores/react'
 import type * as React from 'react'
+import { memo } from 'react'
 
 import { writeSessionDrag } from '@/app/chat/composer/inline-refs'
 import { PlatformAvatar } from '@/app/messaging/platform-icon'
@@ -13,8 +13,10 @@ import { triggerHaptic } from '@/lib/haptics'
 import { handoffOriginSource, sessionSourceLabel } from '@/lib/session-source'
 import { coarseElapsed } from '@/lib/time'
 import { cn } from '@/lib/utils'
-import { $attentionSessionIds } from '@/store/session'
+import { useSessionNeedsAttention } from '@/lib/use-session-attention'
 import { canOpenSessionWindow, openSessionInNewWindow } from '@/store/windows'
+
+import { listRowSurfaceVariants } from '@/components/ui/list-row'
 
 import { SidebarRowBody, SidebarRowGrab, SidebarRowLabel, SidebarRowLead, SidebarRowShell } from './chrome'
 import { SessionActionsMenu, SessionContextMenu } from './session-actions-menu'
@@ -45,7 +47,7 @@ function formatAge(seconds: number, r: Translations['sidebar']['row']): string {
   return unit === 'second' ? r.ageNow : `${value}${r[AGE_KEY[unit]]}`
 }
 
-export function SidebarSessionRow({
+function SidebarSessionRowInner({
   session,
   branchStem,
   isPinned,
@@ -74,10 +76,9 @@ export function SidebarSessionRow({
   // Telegram thread continued here still reads as Telegram.
   const handoffSource = handoffOriginSource(session.handoff_state, session.handoff_platform)
   const handoffLabel = handoffSource ? (sessionSourceLabel(handoffSource) ?? handoffSource) : null
-  // Subscribe per-row (the leaf) instead of drilling a set through the list —
-  // the atom is tiny and rarely non-empty. True when a clarify prompt in this
-  // session is waiting on the user.
-  const needsInput = useStore($attentionSessionIds).includes(session.id)
+  // Per-row edge subscription — only re-render when *this* session's clarify
+  // state flips, not when another session enters/leaves the attention set.
+  const needsInput = useSessionNeedsAttention(session.id)
 
   return (
     <SessionContextMenu
@@ -110,7 +111,7 @@ export function SidebarSessionRow({
             >
               <Button
                 aria-label={r.actionsFor(title)}
-                className="size-5 rounded-[var(--overlay-control-radius)] bg-transparent text-transparent transition-colors duration-100 hover:bg-(--ui-control-active-background) hover:text-foreground focus-visible:bg-(--ui-control-active-background) focus-visible:text-foreground focus-visible:ring-0 data-[state=open]:bg-(--ui-control-active-background) data-[state=open]:text-foreground group-hover:text-(--ui-text-tertiary) [&_svg]:size-3.5!"
+                className="size-5 rounded-[var(--overlay-control-radius)] bg-transparent text-transparent transition-colors duration-100 hover:bg-(--chrome-action-active) hover:text-foreground focus-visible:bg-(--chrome-action-active) focus-visible:text-foreground focus-visible:ring-0 data-[state=open]:bg-(--chrome-action-active) data-[state=open]:text-foreground group-hover:text-(--ui-text-tertiary) [&_svg]:size-3.5!"
                 size="icon"
                 title={r.sessionActions}
                 variant="ghost"
@@ -121,8 +122,8 @@ export function SidebarSessionRow({
           </div>
         }
         className={cn(
-          'group row-hover relative',
-          isSelected && 'bg-(--ui-row-active-background)',
+          'group relative cursor-pointer',
+          listRowSurfaceVariants({ active: isSelected }),
           isWorking && 'text-foreground',
           // Opaque surface while lifted so the dragged row erases what's under
           // it (translucency let the rows below bleed through).
@@ -201,7 +202,7 @@ export function SidebarSessionRow({
           {handoffSource && handoffLabel ? (
             <Tip label={r.handoffOrigin(handoffLabel)}>
               <PlatformAvatar
-                className="size-4 rounded-[4px] text-[0.5rem] [&_svg]:size-2.5"
+                className="size-4 rounded-[var(--overlay-control-radius)] text-[0.5rem] [&_svg]:size-2.5"
                 platformId={handoffSource}
                 platformName={handoffLabel}
               />
@@ -215,6 +216,36 @@ export function SidebarSessionRow({
     </SessionContextMenu>
   )
 }
+
+function sessionRowVisualEqual(a: SessionInfo, b: SessionInfo): boolean {
+  return (
+    a.id === b.id &&
+    a.title === b.title &&
+    a.preview === b.preview &&
+    a.last_active === b.last_active &&
+    a.started_at === b.started_at &&
+    a.profile === b.profile &&
+    a.handoff_state === b.handoff_state &&
+    a.handoff_platform === b.handoff_platform
+  )
+}
+
+function sidebarSessionRowPropsEqual(prev: SidebarSessionRowProps, next: SidebarSessionRowProps): boolean {
+  return (
+    sessionRowVisualEqual(prev.session, next.session) &&
+    prev.branchStem === next.branchStem &&
+    prev.isPinned === next.isPinned &&
+    prev.isSelected === next.isSelected &&
+    prev.isWorking === next.isWorking &&
+    prev.reorderable === next.reorderable &&
+    prev.dragging === next.dragging &&
+    prev.className === next.className &&
+    prev.style?.transform === next.style?.transform &&
+    prev.style?.transition === next.style?.transition
+  )
+}
+
+export const SidebarSessionRow = memo(SidebarSessionRowInner, sidebarSessionRowPropsEqual)
 
 function SessionRowLeadDot({
   branchStem,
@@ -259,7 +290,7 @@ function SidebarRowDot({
     return (
       <span
         aria-label={r.needsInput}
-        className={cn('quest-glow relative size-1.5 rounded-full bg-amber-500', className)}
+        className={cn('quest-glow relative size-1.5 rounded-full bg-(--ui-cyan)', className)}
         role="status"
         title={r.waitingForAnswer}
       />

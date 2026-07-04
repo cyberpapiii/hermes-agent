@@ -11,7 +11,7 @@ import { notifyError } from '@/store/notifications'
 
 import { useRouteEnumParam } from '../hooks/use-route-enum-param'
 import { OverlayIconButton } from '../overlays/overlay-chrome'
-import { OverlayMain, OverlayNav, type OverlayNavGroup, OverlaySplitLayout } from '../overlays/overlay-split-layout'
+import { OverlayMain, OverlayMainPane, OverlayNav, type OverlayNavGroup, OverlaySplitLayout } from '../overlays/overlay-split-layout'
 import { OverlayView } from '../overlays/overlay-view'
 import { SKILLS_ROUTE } from '../routes'
 
@@ -36,7 +36,7 @@ const SETTINGS_VIEWS: readonly SettingsViewId[] = [
   'about'
 ]
 
-export function SettingsView({ onClose, onConfigSaved, onMainModelChanged }: SettingsPageProps) {
+export function SettingsView({ embedded = false, onClose, onConfigSaved, onMainModelChanged }: SettingsPageProps) {
   const { t } = useI18n()
   const navigate = useNavigate()
   const { hash, pathname, search } = useLocation()
@@ -234,36 +234,49 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged }: Set
     </>
   )
 
-  return (
-    <OverlayView closeLabel={t.settings.closeSettings} onClose={onClose}>
-      <OverlaySplitLayout>
+  const paneKey =
+    activeView === 'providers' ? `providers:${providerView}` : activeView === 'keys' ? `keys:${keysView}` : activeView
+
+  const layout = (
+    <OverlaySplitLayout>
         <OverlayNav footer={navFooter} groups={navGroups} />
 
         <OverlayMain className="px-0 pb-0">
-          {activeView === 'config:appearance' ? (
-            <AppearanceSettings />
-          ) : activeView === 'about' ? (
-            <AboutSettings />
-          ) : activeView === 'gateway' ? (
-            <GatewaySettings />
-          ) : activeView.startsWith('config:') ? (
-            <ConfigSettings
-              activeSectionId={activeView.slice('config:'.length)}
-              importInputRef={importInputRef}
-              onConfigSaved={onConfigSaved}
-              onMainModelChanged={onMainModelChanged}
-            />
-          ) : activeView === 'providers' ? (
-            <ProvidersSettings onClose={onClose} onViewChange={setProviderView} view={providerView} />
-          ) : activeView === 'keys' ? (
-            <KeysSettings view={keysView} />
-          ) : activeView === 'notifications' ? (
-            <NotificationsSettings />
-          ) : (
-            <SessionsSettings />
-          )}
+          <OverlayMainPane paneKey={paneKey}>
+            {activeView === 'config:appearance' ? (
+              <AppearanceSettings />
+            ) : activeView === 'about' ? (
+              <AboutSettings />
+            ) : activeView === 'gateway' ? (
+              <GatewaySettings />
+            ) : activeView.startsWith('config:') ? (
+              <ConfigSettings
+                activeSectionId={activeView.slice('config:'.length)}
+                importInputRef={importInputRef}
+                onConfigSaved={onConfigSaved}
+                onMainModelChanged={onMainModelChanged}
+              />
+            ) : activeView === 'providers' ? (
+              <ProvidersSettings onClose={onClose} onViewChange={setProviderView} view={providerView} />
+            ) : activeView === 'keys' ? (
+              <KeysSettings view={keysView} />
+            ) : activeView === 'notifications' ? (
+              <NotificationsSettings />
+            ) : (
+              <SessionsSettings />
+            )}
+          </OverlayMainPane>
         </OverlayMain>
       </OverlaySplitLayout>
+  )
+
+  if (embedded) {
+    return layout
+  }
+
+  return (
+    <OverlayView closeLabel={t.settings.closeSettings} onClose={onClose}>
+      {layout}
     </OverlayView>
   )
 }

@@ -8,6 +8,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState
 } from 'react'
@@ -53,6 +54,18 @@ interface ThreadMessageListProps {
 // Group each user message with the assistant turn(s) that follow it so the
 // human bubble can `position: sticky` against the scroller across its whole
 // turn (see StickyHumanMessageContainer in thread.tsx).
+/** Part-weight for the render budget. Freeze at 1 while a message streams so
+ *  token/part growth does not rewrite the list signature ~30×/s and re-render
+ *  the whole transcript tree on every delta flush. Final weight applies once
+ *  the turn completes (status leaves `running`). */
+function messagePartWeight(message: { content?: readonly unknown[]; status?: { type?: string } }): number {
+  if (message.status?.type === 'running') {
+    return 1
+  }
+
+  return message.content?.length ?? 1
+}
+
 function buildGroups(signature: string): MessageGroup[] {
   if (!signature) {
     return []
@@ -96,14 +109,17 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
   loadingIndicator,
   sessionKey
 }) => {
+  const messageStructure = useAuiState(s =>
+    s.thread.messages.map((message, index) => `${index}:${message.id}:${message.role}`).join('\n')
+  )
   const messageSignature = useAuiState(s =>
     s.thread.messages
-      .map((message, index) => `${index}:${message.id}:${message.role}:${message.content?.length ?? 1}`)
+      .map((message, index) => `${index}:${message.id}:${message.role}:${messagePartWeight(message)}`)
       .join('\n')
   )
 
   const { t } = useI18n()
-  const groups = buildGroups(messageSignature)
+  const groups = useMemo(() => buildGroups(messageSignature), [messageSignature])
   const renderEmpty = groups.length === 0 && Boolean(emptyPlaceholder)
 
   // use-stick-to-bottom owns scrollTop (single writer): follow while locked,
@@ -303,7 +319,7 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
                 className="flex min-w-0 flex-col gap-(--conversation-turn-gap) pb-(--conversation-turn-gap)"
                 key={group.id}
               >
-                <MessageRenderBoundary resetKey={messageSignature}>
+                <MessageRenderBoundary resetKey={messageStructure}>
                   {group.kind === 'turn' ? (
                     <div
                       className="composer-human-ai-pair-container relative flex min-w-0 flex-col gap-(--conversation-turn-gap)"

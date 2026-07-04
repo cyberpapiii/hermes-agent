@@ -161,7 +161,7 @@ function ToolbarButton({ children, label, onClick }: { children: ReactNode; labe
   return (
     <button
       aria-label={label}
-      className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+      className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-(--chrome-action-hover) hover:text-foreground"
       onClick={onClick}
       title={label}
       type="button"

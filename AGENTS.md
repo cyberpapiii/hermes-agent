@@ -26,6 +26,16 @@ reviewing any change:
   high. Most new capability should arrive as a CLI command + skill, a
   service-gated tool, or a plugin — not as core surface.
 
+## Project Knowledge
+
+`docs/solutions/` documents solved problems and durable patterns, organized by
+category with YAML frontmatter such as `module`, `tags`, and `problem_type`.
+Relevant when implementing or debugging in documented areas.
+
+`CONCEPTS.md` defines shared Hermes domain vocabulary: entities, named
+processes, and status concepts with project-specific meaning. Relevant when
+orienting to the codebase or discussing domain concepts.
+
 ## Contribution Rubric — What We Want / What We Don't
 
 This is the project's intent layer. Use it two ways:

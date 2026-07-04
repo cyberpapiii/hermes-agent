@@ -12,6 +12,7 @@ import {
   sortProviders
 } from '@/components/onboarding'
 import { Button } from '@/components/ui/button'
+import { listRowSurfaceVariants } from '@/components/ui/list-row'
 import { RowButton } from '@/components/ui/row-button'
 import { SearchField } from '@/components/ui/search-field'
 import { disconnectOAuthProvider, listOAuthProviders } from '@/hermes'
@@ -36,7 +37,7 @@ const canRunInTerminal = () => typeof window !== 'undefined' && Boolean(window.h
 // reads as its own section instead of bleeding into the connected group.
 function GroupLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-3 px-0.5 text-[length:var(--conversation-caption-font-size)] font-medium text-(--ui-text-tertiary)">
+    <p className="mt-3 px-0.5 text-caption font-medium text-(--ui-text-tertiary)">
       {children}
     </p>
   )
@@ -159,7 +160,7 @@ function OAuthPicker({
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <SettingsCategoryHeading icon={KeyRound} title={p.connectAccount} />
         <Button
-          className="text-[length:var(--conversation-caption-font-size)]"
+          className="text-caption"
           onClick={onWantApiKey}
           size="inline"
           type="button"
@@ -168,7 +169,7 @@ function OAuthPicker({
           {p.haveApiKey}
         </Button>
       </div>
-      <p className="-mt-2 mb-1 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
+      <p className="-mt-2 mb-1 text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
         {p.intro}
       </p>
       {featured && <FeaturedProviderRow onSelect={select} provider={featured} />}
@@ -198,7 +199,7 @@ function OAuthPicker({
       )}
       {collapsible && (
         <Button
-          className="py-1 text-[length:var(--conversation-caption-font-size)]"
+          className="py-1 text-caption"
           onClick={() => setShowAll(v => !v)}
           size="inline"
           type="button"
@@ -238,10 +239,10 @@ function ConnectedProviderRow({
   const showHint = !canDisconnect && !terminalDisconnect
 
   return (
-    <div className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 rounded-[var(--overlay-control-radius)] transition-colors hover:bg-(--ui-control-hover-background)">
+    <div className={cn('group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 rounded-[var(--overlay-control-radius)]', listRowSurfaceVariants())}>
       <RowButton className="min-w-0 px-3 py-2.5 text-left" onClick={() => onSelect(provider)}>
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-[length:var(--conversation-text-font-size)] font-semibold">{title}</span>
+          <span className="truncate text-chrome font-semibold">{title}</span>
           <span className="inline-flex shrink-0 items-center gap-1 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
             <Check className="size-3" />
             {copy.connected}
@@ -290,7 +291,7 @@ function NoProviderKeys() {
   const { t } = useI18n()
 
   return (
-    <div className="grid min-h-32 place-items-center px-4 py-8 text-center text-[length:var(--conversation-caption-font-size)] text-muted-foreground">
+    <div className="grid min-h-32 place-items-center px-4 py-8 text-center text-caption text-muted-foreground">
       {t.settings.providers.noProviderKeys}
     </div>
   )
@@ -436,7 +437,7 @@ export function ProvidersSettings({ onClose, onViewChange, view }: ProvidersSett
                 ))}
               </div>
             ) : (
-              <div className="grid min-h-24 place-items-center px-4 py-6 text-center text-[length:var(--conversation-caption-font-size)] text-muted-foreground">
+              <div className="grid min-h-24 place-items-center px-4 py-6 text-center text-caption text-muted-foreground">
                 {t.settings.providers.noKeysMatch}
               </div>
             )}

@@ -2369,6 +2369,18 @@ export const en: Translations = {
         runningPrefixedTool: (prefix, action) => `Running ${prefix.toLowerCase()} ${action.toLowerCase()}`,
         runningTool: action => `Running ${action.toLowerCase()}`
       },
+      aggregation: {
+        ranCommand: (command: string) => `Ran ${command}`,
+        ranCommandsExtra: (preview: string, extra: number) =>
+          `Ran ${preview} + ${extra} ${extra === 1 ? 'command' : 'commands'}`,
+        ranCommandCount: (count: number) => `Ran ${count} commands`,
+        readFiles: (count: number) => (count === 1 ? 'Read 1 file' : `Read ${count} files`),
+        readAndListed: (count: number) => `Read and listed ${count} files`,
+        exploredTools: (count: number) => `Explored ${count} tools`,
+        ranSearches: (count: number) => (count === 1 ? 'Ran 1 search' : `Ran ${count} searches`),
+        editedFiles: (count: number) => (count === 1 ? 'Edited 1 file' : `Edited ${count} files`),
+        ranActions: (count: number) => (count === 1 ? 'Ran 1 action' : `Ran ${count} actions`)
+      },
       titles: {
         browser_click: { done: 'Clicked page element', pending: 'Clicking page element', pendingAction: 'Clicking' },
         browser_fill: { done: 'Filled form field', pending: 'Filling form field', pendingAction: 'Filling' },

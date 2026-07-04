@@ -22,7 +22,7 @@ import { notify } from '@/store/notifications'
 import { CONTROL_TEXT } from './constants'
 import { ListRow, SectionHeading, SettingsContent } from './primitives'
 
-const CAPTION = 'text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)'
+const CAPTION = 'text-caption text-(--ui-text-tertiary)'
 
 function Caption({ children, className }: { children: ReactNode; className?: string }) {
   return <p className={cn(CAPTION, className)}>{children}</p>

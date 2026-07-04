@@ -14,7 +14,11 @@ export const countLabel = (loaded: number, total: number): string =>
 
 /** The muted count chip next to a section/workspace label. */
 export function SidebarCount({ children }: { children: React.ReactNode }) {
-  return <span className="text-[0.6875rem] font-medium text-(--ui-text-quaternary)">{children}</span>
+  return (
+    <span className="text-meta font-medium leading-(--text-meta--line-height) text-(--ui-text-quaternary)">
+      {children}
+    </span>
+  )
 }
 
 // ── Row geometry (session row is canonical — everything composes these) ─────
@@ -28,7 +32,8 @@ const rowPadX = 'pl-2 pr-1'
 const rowGap = 'gap-1.5'
 const rowLead = 'grid size-3.5 shrink-0 place-items-center'
 const rowInset = cn(rowPadX, rowGap, 'flex h-full min-w-0 items-center self-stretch py-0.5')
-const rowLabel = 'min-w-0 truncate text-[0.8125rem] leading-none text-(--ui-text-secondary)'
+const rowLabel =
+  'min-w-0 truncate text-chrome leading-(--text-chrome--line-height) text-(--ui-text-secondary)'
 
 /** Codicon size in sidebar row leads — matches the file tree (`tree.tsx`). */
 export const SIDEBAR_LEAD_ICON_SIZE = '0.875rem' as const
