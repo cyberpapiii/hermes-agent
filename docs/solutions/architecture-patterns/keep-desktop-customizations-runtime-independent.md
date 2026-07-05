@@ -57,15 +57,34 @@ After Rob updates the production app through the normal Hermes update button, up
 
 ```bash
 cd ~/.hermes/hermes-agent/.worktrees/desktop-dev
-git status --short
-git rebase <current-official-runtime-commit-or-branch>
-npm run typecheck --workspace apps/desktop
-npm run test:ui -- src/lib/session-usage.test.ts src/components/assistant-ui/tool/fallback-model/tool-aggregation.test.ts src/components/assistant-ui/tool/fallback-model.test.ts
-git diff --check
-open ~/Applications/Hermes\ Dev.app
+npm run update:desktop-dev
 ```
 
-The daily invariant is simple: production Hermes can update itself; the official runtime install stays clean; the dev Desktop branch rebases forward and keeps only UI-layer changes.
+The daily invariant is simple: production Hermes can update itself; the official runtime checkout stays clean; the dev Desktop branch rebases forward onto that official checkout head and keeps only UI-layer changes.
+
+## Self-improving update loop
+
+The dev update command is a bounded loop, not a manual checklist:
+
+```bash
+cd ~/.hermes/hermes-agent/.worktrees/desktop-dev
+npm run update:desktop-dev
+```
+
+Contract:
+
+- Trigger or goal: Rob has already updated production Hermes, and the Desktop dev branch should catch up to the new official runtime baseline.
+- Observable state: official runtime branch/head/status in `~/.hermes/hermes-agent`, dev branch/head/status in `.worktrees/desktop-dev`, package-file diffs, product-code guard searches, test/build results, and the live Hermes Dev process path.
+- Action set: rebase `desktop-dev` onto the current official runtime checkout commit, conditionally run `npm install --workspace apps/desktop`, run fixed checks, build, and open `~/Applications/Hermes Dev.app`.
+- Fixed check: clean official runtime checkout, clean `desktop-dev`, no private runtime context-pressure fields in product code, no stale old dev worktree names, typecheck, focused UI tests, `git diff --check`, build, clean final dev status, and launched process containing `desktop-dev`.
+- Continuation rule: continue only to the next fixed step after the previous check passes; there is no exploratory retry loop.
+- Stop rule: `complete` or `no-op` when all checks pass; `unsafe` for dirty or wrong-branch state; `blocked` for rebase conflicts; `failed` for dependency, typecheck, test, build, guard, or launch failures.
+- Budgets: one rebase attempt, one conditional install, one typecheck, one focused UI test run, one build, one launch verification, no automatic conflict resolution.
+- Gates: do not stash, reset, delete, push, edit official runtime code, or invent compatibility fallbacks without a separate explicit decision.
+- Trace: append JSONL to `~/.hermes/logs/desktop-dev-update-loop.jsonl` with run id, state snapshots, actions, check results, stop reason, and output tails.
+- Handoff: report official head, dev head, checks passed or failed, trace path, and whether Hermes Dev is running from `desktop-dev`.
+
+The self-improvement rule is evidence based: when the same failure class repeats in the trace log, promote it into `update-dev-after-hermes-update.cjs` as a fixed guard or conditional step. Do not rely on chat memory, and do not add fallback behavior unless it becomes a productized official-runtime contract.
 
 ## Why This Matters
 
