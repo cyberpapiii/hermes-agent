@@ -56,7 +56,7 @@ session.context_breakdown
 After Rob updates the production app through the normal Hermes update button, update the dev Desktop by rebasing only the Desktop worktree branch onto the refreshed official runtime baseline:
 
 ```bash
-cd ~/.hermes/hermes-agent/.worktrees/desktop-collapse-code-diffs
+cd ~/.hermes/hermes-agent/.worktrees/desktop-dev
 git status --short
 git rebase <current-official-runtime-commit-or-branch>
 npm run typecheck --workspace apps/desktop
@@ -115,7 +115,7 @@ context_percent?: number
 context_used?: number
 ```
 
-The rebase after the 2026-07-05 production update kept the custom UI branch on `optimize/hermes-desktop-startup-load` at `f4e119caa feat(desktop): preserve update-safe custom UI` before local dev-launcher guard edits. The guard search returned no product-code references to:
+The rebase after the 2026-07-05 production update kept the custom UI branch on `desktop-dev` at `d456e6a2e chore(desktop): keep dev launch update-safe`. The guard search returned no product-code references to:
 
 ```text
 context.pressure
