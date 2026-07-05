@@ -18,6 +18,7 @@ const venvPython = path.join(HERMES_ROOT, "venv", process.platform === "win32" ?
 const env = {
   ...process.env,
   HERMES_HOME,
+  HERMES_CODEX_TTFB_STRICT: process.env.HERMES_CODEX_TTFB_STRICT || "1",
   HERMES_DESKTOP_HERMES_ROOT: HERMES_ROOT,
   HERMES_DESKTOP_USER_DATA_DIR: USER_DATA_DIR,
   HERMES_DESKTOP_DEV_DOCK_ICON: process.env.HERMES_DESKTOP_DEV_DOCK_ICON || DEV_DOCK_ICON

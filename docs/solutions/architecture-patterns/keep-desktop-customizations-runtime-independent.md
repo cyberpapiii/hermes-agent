@@ -1,6 +1,7 @@
 ---
 title: Keep Desktop customizations runtime-independent
 date: 2026-07-04
+last_updated: 2026-07-05
 category: architecture-patterns
 module: Hermes Desktop/runtime update boundary
 problem_type: architecture_pattern
@@ -52,11 +53,27 @@ context_percent
 session.context_breakdown
 ```
 
+After Rob updates the production app through the normal Hermes update button, update the dev Desktop by rebasing only the Desktop worktree branch onto the refreshed official runtime baseline:
+
+```bash
+cd ~/.hermes/hermes-agent/.worktrees/desktop-collapse-code-diffs
+git status --short
+git rebase <current-official-runtime-commit-or-branch>
+npm run typecheck --workspace apps/desktop
+npm run test:ui -- src/lib/session-usage.test.ts src/components/assistant-ui/tool/fallback-model/tool-aggregation.test.ts src/components/assistant-ui/tool/fallback-model.test.ts
+git diff --check
+open ~/Applications/Hermes\ Dev.app
+```
+
+The daily invariant is simple: production Hermes can update itself; the official runtime install stays clean; the dev Desktop branch rebases forward and keeps only UI-layer changes.
+
 ## Why This Matters
 
 This keeps the user's agent state and update flow boring. The official runtime can update freely, while the dev Desktop branch remains a UI customization surface rather than a shadow runtime fork.
 
 It also prevents dead code. If Hermes never accepts the runtime PR, the Desktop branch will not keep carrying a half-wired event handler, extra type fields, or explanatory UI copy that can never fire against official releases.
+
+This also reduces Rob's manual load. The production app remains the boring update surface, while the dev app is just a rebuilt view onto the same `HERMES_HOME`. Re-granting permissions, splitting agent state, or carrying private backend patches should not be part of the normal update ritual.
 
 ## When to Apply
 
@@ -98,7 +115,18 @@ context_percent?: number
 context_used?: number
 ```
 
+The rebase after the 2026-07-05 production update kept the custom UI branch on `optimize/hermes-desktop-startup-load` at `f4e119caa feat(desktop): preserve update-safe custom UI` before local dev-launcher guard edits. The guard search returned no product-code references to:
+
+```text
+context.pressure
+context_source
+context_used_estimated
+context_used_measured
+mergeContextPressure
+compute_context_pressure
+```
+
 ## Related
 
-- No earlier `docs/solutions/` entry existed in this worktree.
+- This entry was refreshed in place after high overlap was detected during `/ce-compound`; do not create a parallel doc for the same runtime-independence pattern.
 - The private runtime context-pressure experiment is still useful as an upstream proposal, but the daily Desktop branch should not depend on it.
