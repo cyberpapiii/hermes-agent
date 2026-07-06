@@ -39,7 +39,9 @@ describe('built-in Codex theme', () => {
       colors: {
         background: '#1f1f1e',
         foreground: '#c2c1b8',
-        primary: '#cc7d5e'
+        primary: '#cc7d5e',
+        sidebarBackground: '#232322',
+        userBubble: '#252524'
       },
       semanticColors: {
         diffAdded: '#00c853',
@@ -48,11 +50,13 @@ describe('built-in Codex theme', () => {
       },
       surfaceColors: {
         chrome: '#1f1f1e',
+        codeCard: '#2b2b2a',
         composer: '#2c2c2a',
         composerScrolled: '#2c2c2a',
         rowActive: '#2e2e2c',
         rowHover: '#282826',
-        userBubble: '#2c2c2a'
+        sidebar: '#232322',
+        userBubble: '#252524'
       }
     })
   })

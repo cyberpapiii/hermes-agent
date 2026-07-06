@@ -231,9 +231,9 @@ export const codexThemeV1: DesktopTheme = {
     composerRing: '#cc7d5e',
     destructive: '#ff5f38',
     destructiveForeground: '#1f1f1e',
-    sidebarBackground: '#1a1a19',
+    sidebarBackground: '#232322',
     sidebarBorder: '#302d2a',
-    userBubble: '#2c2c2a',
+    userBubble: '#252524',
     userBubbleBorder: '#3a3935'
   },
   semanticColors: {
@@ -243,11 +243,13 @@ export const codexThemeV1: DesktopTheme = {
   },
   surfaceColors: {
     chrome: '#1f1f1e',
+    codeCard: '#2b2b2a',
     composer: '#2c2c2a',
     composerScrolled: '#2c2c2a',
     rowActive: '#2e2e2c',
     rowHover: '#282826',
-    userBubble: '#2c2c2a'
+    sidebar: '#232322',
+    userBubble: '#252524'
   }
 }
 

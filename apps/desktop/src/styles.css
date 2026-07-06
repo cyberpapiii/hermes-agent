@@ -178,7 +178,10 @@
   --message-panel-divider: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
   --message-panel-fill: color-mix(in srgb, var(--dt-card) 34%, transparent);
   --message-code-outline: color-mix(in srgb, var(--ui-text-primary) 2.5%, transparent);
-  --message-code-fill: color-mix(in srgb, var(--dt-background) 96%, var(--dt-foreground) 4%);
+  --message-code-fill: var(
+    --dt-code-card-background,
+    color-mix(in srgb, var(--dt-background) 96%, var(--dt-foreground) 4%)
+  );
   --scrollbar-thumb: color-mix(in srgb, var(--dt-foreground) 16%, transparent);
   --scrollbar-thumb-hover: color-mix(in srgb, var(--dt-foreground) 30%, transparent);
   --scrollbar-portal-thumb: color-mix(in srgb, var(--dt-foreground) 18%, transparent);
@@ -276,10 +279,9 @@
       --dt-chrome-background,
       color-mix(in srgb, var(--theme-background-seed) var(--theme-mix-chrome), var(--theme-neutral-chrome))
     );
-    --ui-bg-sidebar: color-mix(
-      in srgb,
-      var(--theme-sidebar-seed) var(--theme-mix-sidebar),
-      var(--theme-neutral-sidebar)
+    --ui-bg-sidebar: var(
+      --dt-sidebar-background,
+      color-mix(in srgb, var(--theme-sidebar-seed) var(--theme-mix-sidebar), var(--theme-neutral-sidebar))
     );
     --ui-bg-editor: color-mix(in srgb, var(--theme-card-seed) var(--theme-mix-card), var(--theme-neutral-card));
     --ui-bg-elevated: color-mix(
@@ -340,7 +342,7 @@
     --ui-sash-hover-background: color-mix(in srgb, var(--ui-base) 4%, transparent);
     --ui-surface-background: var(--ui-bg-editor);
     --ui-chat-surface-background: var(--ui-bg-chrome);
-    --ui-sidebar-surface-background: var(--ui-chat-surface-background);
+    --ui-sidebar-surface-background: var(--dt-sidebar-background, var(--ui-chat-surface-background));
     --ui-editor-surface-background: var(--ui-bg-chrome);
     --ui-chat-bubble-background: color-mix(
       in srgb,
@@ -1639,9 +1641,9 @@ text-* variant utilities. */ .btn-arc {
 }
 
 [data-slot='aui_user-message-root'] .composer-human-message {
-  /* Blend the theme bubble toward the page background so the delta stays
-     Codex-subtle even on skins whose chrome is darker than the bubble seed. */
-  background: color-mix(in srgb, var(--dt-user-bubble-direct, var(--dt-user-bubble)) 72%, var(--dt-background));
+  /* Exact theme bubble surfaces stay exact; other skins keep the softer
+     background blend so their bubbles remain Codex-subtle. */
+  background: var(--dt-user-bubble-direct, color-mix(in srgb, var(--dt-user-bubble) 72%, var(--dt-background)));
 }
 
 /* Tool/thinking blocks now live at message-text alignment (no leading

@@ -93,10 +93,12 @@ export interface DesktopThemeSemanticColors {
 
 export interface DesktopThemeSurfaceColors {
   chrome?: string
+  codeCard?: string
   composer?: string
   composerScrolled?: string
   rowActive?: string
   rowHover?: string
+  sidebar?: string
   userBubble?: string
 }
 

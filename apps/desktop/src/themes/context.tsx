@@ -194,8 +194,10 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
   root.style.removeProperty('--dt-composer-fill')
   root.style.removeProperty('--dt-composer-fill-scrolled')
   root.style.removeProperty('--dt-chrome-background')
+  root.style.removeProperty('--dt-code-card-background')
   root.style.removeProperty('--dt-row-active-background')
   root.style.removeProperty('--dt-row-hover-background')
+  root.style.removeProperty('--dt-sidebar-background')
   root.style.removeProperty('--dt-user-bubble-direct')
 
   // Brand seeds feed every glass + shadcn token via `color-mix()` in styles.css.
@@ -214,12 +216,14 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
     '--ui-green': semantic?.diffAdded ?? DEFAULT_DIFF_ADDED,
     '--ui-red': semantic?.diffRemoved ?? c.destructive,
     ...(surfaces?.chrome ? { '--dt-chrome-background': surfaces.chrome } : {}),
+    ...(surfaces?.codeCard ? { '--dt-code-card-background': surfaces.codeCard } : {}),
     ...(surfaces?.composer ? { '--dt-composer-fill': surfaces.composer } : {}),
     ...(surfaces?.composerScrolled || surfaces?.composer
       ? { '--dt-composer-fill-scrolled': surfaces.composerScrolled ?? surfaces.composer ?? '' }
       : {}),
     ...(surfaces?.rowActive ? { '--dt-row-active-background': surfaces.rowActive } : {}),
     ...(surfaces?.rowHover ? { '--dt-row-hover-background': surfaces.rowHover } : {}),
+    ...(surfaces?.sidebar ? { '--dt-sidebar-background': surfaces.sidebar } : {}),
     ...(surfaces?.userBubble ? { '--dt-user-bubble-direct': surfaces.userBubble } : {})
   }
 
