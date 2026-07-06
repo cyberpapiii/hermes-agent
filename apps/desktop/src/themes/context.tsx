@@ -196,6 +196,9 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
   root.style.removeProperty('--dt-chrome-background')
   root.style.removeProperty('--dt-code-card-background')
   root.style.removeProperty('--dt-font-weight')
+  root.style.removeProperty('--dt-overlay-surface')
+  root.style.removeProperty('--dt-overlay-surface-soft')
+  root.style.removeProperty('--dt-popover')
   root.style.removeProperty('--dt-row-active-background')
   root.style.removeProperty('--dt-row-hover-background')
   root.style.removeProperty('--dt-sidebar-background')
@@ -221,6 +224,10 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
     ...(surfaces?.composer ? { '--dt-composer-fill': surfaces.composer } : {}),
     ...(surfaces?.composerScrolled || surfaces?.composer
       ? { '--dt-composer-fill-scrolled': surfaces.composerScrolled ?? surfaces.composer ?? '' }
+      : {}),
+    ...(surfaces?.popover ? { '--dt-overlay-surface': surfaces.popover, '--dt-popover': surfaces.popover } : {}),
+    ...(surfaces?.popoverSoft || surfaces?.popover
+      ? { '--dt-overlay-surface-soft': surfaces.popoverSoft ?? surfaces.popover ?? '' }
       : {}),
     ...(surfaces?.rowActive ? { '--dt-row-active-background': surfaces.rowActive } : {}),
     ...(surfaces?.rowHover ? { '--dt-row-hover-background': surfaces.rowHover } : {}),

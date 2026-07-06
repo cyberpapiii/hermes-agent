@@ -39,6 +39,7 @@ describe('built-in Codex theme', () => {
       colors: {
         background: '#1f1f1e',
         foreground: '#c2c1b8',
+        popover: '#2b2b29',
         primary: '#cc7d5e',
         sidebarBackground: '#232322',
         userBubble: '#252524'
@@ -53,6 +54,8 @@ describe('built-in Codex theme', () => {
         codeCard: '#2b2b2a',
         composer: '#2c2c2a',
         composerScrolled: '#2c2c2a',
+        popover: '#2b2b29',
+        popoverSoft: '#2b2b29',
         rowActive: '#2e2e2c',
         rowHover: '#282826',
         sidebar: '#232322',

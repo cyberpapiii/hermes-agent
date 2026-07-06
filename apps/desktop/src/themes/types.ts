@@ -98,6 +98,8 @@ export interface DesktopThemeSurfaceColors {
   codeCard?: string
   composer?: string
   composerScrolled?: string
+  popover?: string
+  popoverSoft?: string
   rowActive?: string
   rowHover?: string
   sidebar?: string

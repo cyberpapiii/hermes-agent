@@ -131,8 +131,8 @@
   --overlay-surface-radius: 0.75rem;
   --overlay-control-radius: 0.5rem;
   --overlay-divider: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
-  --overlay-surface: color-mix(in srgb, var(--ui-bg-elevated) 96%, transparent);
-  --overlay-surface-soft: color-mix(in srgb, var(--ui-bg-elevated) 92%, transparent);
+  --overlay-surface: var(--dt-overlay-surface, color-mix(in srgb, var(--ui-bg-elevated) 96%, transparent));
+  --overlay-surface-soft: var(--dt-overlay-surface-soft, color-mix(in srgb, var(--ui-bg-elevated) 92%, transparent));
   /* Opaque scrim — no backdrop-filter (full-screen blur is costly in Electron). */
   --overlay-scrim: rgb(0 0 0 / 0.4);
   /* Staggered open: panel leads, scrim follows. Close reverses (scrim first). */
