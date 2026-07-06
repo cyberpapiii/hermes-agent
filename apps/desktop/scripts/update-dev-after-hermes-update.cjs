@@ -247,20 +247,36 @@ function sleep(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 
-function launchAndVerify() {
-  assertCondition(fs.existsSync(LAUNCHER_APP), `Hermes Dev launcher missing: ${LAUNCHER_APP}`, "unsafe")
-  run("open", [LAUNCHER_APP], { cwd: DEV_ROOT, name: "launch Hermes Dev" })
-  sleep(2500)
+function devProcessSnapshot() {
   const pgrep = spawnSync("pgrep", ["-fl", "Hermes Dev.app|desktop-dev|vite --host 127.0.0.1 --port 5174"], {
     encoding: "utf8"
   })
-  const output = (pgrep.stdout || "").trim()
+  return (pgrep.stdout || "").trim()
+}
+
+function writeLaunchCheck(output, reason = "launched") {
   writeTrace({
     type: "check",
     check: "Hermes Dev launched from desktop-dev",
     status: output.includes("desktop-dev") ? "ok" : "failed",
+    reason,
     process_snapshot: output
   })
+}
+
+function launchAndVerify() {
+  assertCondition(fs.existsSync(LAUNCHER_APP), `Hermes Dev launcher missing: ${LAUNCHER_APP}`, "unsafe")
+  const existing = devProcessSnapshot()
+  if (existing.includes("desktop-dev")) {
+    writeLaunchCheck(existing, "already_running")
+    console.log("\n[launch] Hermes Dev is already running from desktop-dev.")
+    return
+  }
+
+  run("open", [LAUNCHER_APP], { cwd: DEV_ROOT, name: "launch Hermes Dev" })
+  sleep(2500)
+  const output = devProcessSnapshot()
+  writeLaunchCheck(output)
   assertCondition(output.includes("desktop-dev"), `Hermes Dev did not appear to launch from desktop-dev:\n${output}`, "failed")
   console.log("\n[launch] Hermes Dev is running from desktop-dev.")
 }
