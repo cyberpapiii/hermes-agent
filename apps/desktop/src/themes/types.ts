@@ -50,6 +50,8 @@ export interface DesktopThemeColors {
 export interface DesktopThemeTypography {
   fontSans: string
   fontMono: string
+  /** Normal app body weight. CSS accepts numeric strings such as "445". */
+  fontWeight?: string
   /** Google/Bunny/self-hosted font stylesheet URL. */
   fontUrl?: string
 }

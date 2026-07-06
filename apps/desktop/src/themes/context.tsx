@@ -195,6 +195,7 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
   root.style.removeProperty('--dt-composer-fill-scrolled')
   root.style.removeProperty('--dt-chrome-background')
   root.style.removeProperty('--dt-code-card-background')
+  root.style.removeProperty('--dt-font-weight')
   root.style.removeProperty('--dt-row-active-background')
   root.style.removeProperty('--dt-row-hover-background')
   root.style.removeProperty('--dt-sidebar-background')
@@ -244,6 +245,7 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
     '--dt-user-bubble-border': c.userBubbleBorder ?? c.border,
     '--dt-font-sans': typo.fontSans,
     '--dt-font-mono': typo.fontMono,
+    ...(typo.fontWeight ? { '--dt-font-weight': typo.fontWeight } : {}),
     '--noise-opacity-mul': isDark ? 'calc(0.04 / 0.21)' : 'calc(0.34 / 0.21)'
   }
 

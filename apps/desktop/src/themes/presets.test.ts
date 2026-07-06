@@ -57,6 +57,10 @@ describe('built-in Codex theme', () => {
         rowHover: '#282826',
         sidebar: '#232322',
         userBubble: '#252524'
+      },
+      typography: {
+        fontSans: expect.stringMatching(/^-apple-system, BlinkMacSystemFont, "SF Pro Text"/),
+        fontWeight: '445'
       }
     })
   })

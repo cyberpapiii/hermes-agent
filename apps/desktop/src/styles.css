@@ -578,6 +578,7 @@
     background: var(--ui-chat-surface-background);
     color: var(--dt-foreground);
     font-family: var(--dt-font-sans);
+    font-weight: var(--dt-font-weight, 400);
     font-size: var(--ui-chrome-font-size);
     line-height: var(--ui-chrome-line-height);
     letter-spacing: var(--dt-letter-spacing, 0);

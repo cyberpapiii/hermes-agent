@@ -15,6 +15,9 @@ const SYSTEM_SANS =
   '"Segoe WPC", "Segoe UI", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif, ' +
   EMOJI_FALLBACK
 
+const CODEX_SANS =
+  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif, ' + EMOJI_FALLBACK
+
 const SYSTEM_MONO =
   '"Cascadia Code", "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace, ' + EMOJI_FALLBACK
 
@@ -250,6 +253,10 @@ export const codexThemeV1: DesktopTheme = {
     rowHover: '#282826',
     sidebar: '#232322',
     userBubble: '#252524'
+  },
+  typography: {
+    fontSans: CODEX_SANS,
+    fontWeight: '445'
   }
 }
 
