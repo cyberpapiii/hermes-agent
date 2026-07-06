@@ -92,6 +92,7 @@ export interface DesktopThemeSemanticColors {
 }
 
 export interface DesktopThemeSurfaceColors {
+  chrome?: string
   composer?: string
   composerScrolled?: string
   rowActive?: string

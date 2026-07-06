@@ -193,6 +193,7 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
   root.classList.toggle('dark', isDark)
   root.style.removeProperty('--dt-composer-fill')
   root.style.removeProperty('--dt-composer-fill-scrolled')
+  root.style.removeProperty('--dt-chrome-background')
   root.style.removeProperty('--dt-row-active-background')
   root.style.removeProperty('--dt-row-hover-background')
   root.style.removeProperty('--dt-user-bubble-direct')
@@ -212,6 +213,7 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
     '--theme-bubble-seed': c.userBubble ?? c.popover,
     '--ui-green': semantic?.diffAdded ?? DEFAULT_DIFF_ADDED,
     '--ui-red': semantic?.diffRemoved ?? c.destructive,
+    ...(surfaces?.chrome ? { '--dt-chrome-background': surfaces.chrome } : {}),
     ...(surfaces?.composer ? { '--dt-composer-fill': surfaces.composer } : {}),
     ...(surfaces?.composerScrolled || surfaces?.composer
       ? { '--dt-composer-fill-scrolled': surfaces.composerScrolled ?? surfaces.composer ?? '' }
@@ -245,7 +247,7 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
     root.style.setProperty(k, v)
   }
 
-  const chromeBg = chromeBackground(c.background, isDark)
+  const chromeBg = surfaces?.chrome ?? chromeBackground(c.background, isDark)
 
   window.hermesDesktop?.setTitleBarTheme?.({
     background: chromeBg,

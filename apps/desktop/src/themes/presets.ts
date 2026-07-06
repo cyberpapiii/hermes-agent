@@ -242,6 +242,7 @@ export const codexThemeV1: DesktopTheme = {
     skill: '#cc7d5e'
   },
   surfaceColors: {
+    chrome: '#1f1f1e',
     composer: '#2c2c2a',
     composerScrolled: '#2c2c2a',
     rowActive: '#2e2e2c',

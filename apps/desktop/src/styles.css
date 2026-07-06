@@ -165,14 +165,13 @@
   --composer-rim-shade: color-mix(in srgb, #000 4%, transparent);
   --composer-rim-edge: color-mix(in srgb, var(--ui-text-primary) 3.25%, transparent);
   --composer-rim-edge-strong: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
-  --composer-rim-gradient:
-    linear-gradient(
-      168deg,
-      color-mix(in srgb, #fff 12%, transparent) 0%,
-      color-mix(in srgb, var(--ui-text-primary) 4.5%, transparent) 24%,
-      color-mix(in srgb, var(--ui-text-primary) 2%, transparent) 58%,
-      color-mix(in srgb, #000 5%, transparent) 100%
-    );
+  --composer-rim-gradient: linear-gradient(
+    168deg,
+    color-mix(in srgb, #fff 12%, transparent) 0%,
+    color-mix(in srgb, var(--ui-text-primary) 4.5%, transparent) 24%,
+    color-mix(in srgb, var(--ui-text-primary) 2%, transparent) 58%,
+    color-mix(in srgb, #000 5%, transparent) 100%
+  );
   --message-surface-outline: color-mix(in srgb, var(--ui-text-primary) 4.5%, transparent);
   --message-surface-outline-strong: color-mix(in srgb, var(--ui-text-primary) 7%, transparent);
   --message-panel-outline: color-mix(in srgb, var(--ui-text-primary) 4%, transparent);
@@ -192,25 +191,20 @@
   /* Composer elevation: inset specular + contact shadow — rim stroke lives on
      `[data-slot='composer-surface']::after` so edge reads as one material. */
   --shadow-composer-surface:
-    inset 0 1px 0 var(--composer-rim-highlight),
-    inset 0 -1px 0 var(--composer-rim-shade),
+    inset 0 1px 0 var(--composer-rim-highlight), inset 0 -1px 0 var(--composer-rim-shade),
     0 0.125rem 0.375rem -0.125rem color-mix(in srgb, #000 9%, transparent),
     0 0.875rem 1.625rem -1.25rem color-mix(in srgb, #000 13%, transparent);
   --shadow-composer-surface-strong:
-    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
-    inset 0 -1px 0 var(--composer-rim-shade),
+    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent), inset 0 -1px 0 var(--composer-rim-shade),
     0 0.125rem 0.5rem -0.125rem color-mix(in srgb, #000 11%, transparent),
     0 0.875rem 1.75rem -1.125rem color-mix(in srgb, #000 17%, transparent);
   --shadow-message-surface:
-    0 0 0 1px var(--message-surface-outline),
-    0 0.875rem 1.875rem -1.75rem color-mix(in srgb, #000 42%, transparent);
+    0 0 0 1px var(--message-surface-outline), 0 0.875rem 1.875rem -1.75rem color-mix(in srgb, #000 42%, transparent);
   --shadow-message-surface-strong:
     0 0 0 1px var(--message-surface-outline-strong),
     0 0.875rem 1.875rem -1.75rem color-mix(in srgb, #000 42%, transparent);
-  --shadow-message-panel:
-    0 0 0 1px var(--message-panel-outline);
-  --shadow-message-code-panel:
-    0 0 0 1px var(--message-code-outline);
+  --shadow-message-panel: 0 0 0 1px var(--message-panel-outline);
+  --shadow-message-code-panel: 0 0 0 1px var(--message-code-outline);
   --shadow-lg:
     inset 0 0.0625rem 0 color-mix(in srgb, #fff 28%, transparent),
     0 0 0 0.0625rem color-mix(in srgb, var(--dt-foreground) 8%, transparent),
@@ -278,10 +272,9 @@
     --context-usage-subagents: color-mix(in srgb, var(--ui-blue) 70%, var(--ui-cyan));
     --context-usage-memory: color-mix(in srgb, var(--ui-orange) 80%, var(--ui-yellow));
     --context-usage-conversation: var(--ui-cyan);
-    --ui-bg-chrome: color-mix(
-      in srgb,
-      var(--theme-background-seed) var(--theme-mix-chrome),
-      var(--theme-neutral-chrome)
+    --ui-bg-chrome: var(
+      --dt-chrome-background,
+      color-mix(in srgb, var(--theme-background-seed) var(--theme-mix-chrome), var(--theme-neutral-chrome))
     );
     --ui-bg-sidebar: color-mix(
       in srgb,
@@ -329,11 +322,7 @@
       --dt-row-active-background,
       color-mix(in srgb, var(--ui-base) var(--theme-row-active-base-mix), transparent)
     );
-    --ui-control-hover-background: color-mix(
-      in srgb,
-      var(--ui-base) var(--theme-control-hover-base-mix),
-      transparent
-    );
+    --ui-control-hover-background: color-mix(in srgb, var(--ui-base) var(--theme-control-hover-base-mix), transparent);
     --ui-control-active-background: color-mix(
       in srgb,
       var(--ui-base) var(--theme-control-active-base-mix),
@@ -343,26 +332,10 @@
     --ui-text-secondary: color-mix(in srgb, var(--ui-base) 74%, transparent);
     --ui-text-tertiary: color-mix(in srgb, var(--ui-base) 54%, transparent);
     --ui-text-quaternary: color-mix(in srgb, var(--ui-base) 36%, transparent);
-    --ui-stroke-primary: color-mix(
-      in srgb,
-      var(--ui-base) var(--theme-stroke-primary-base-mix),
-      transparent
-    );
-    --ui-stroke-secondary: color-mix(
-      in srgb,
-      var(--ui-base) var(--theme-stroke-secondary-base-mix),
-      transparent
-    );
-    --ui-stroke-tertiary: color-mix(
-      in srgb,
-      var(--ui-base) var(--theme-stroke-tertiary-base-mix),
-      transparent
-    );
-    --ui-stroke-quaternary: color-mix(
-      in srgb,
-      var(--ui-base) var(--theme-stroke-quaternary-base-mix),
-      transparent
-    );
+    --ui-stroke-primary: color-mix(in srgb, var(--ui-base) var(--theme-stroke-primary-base-mix), transparent);
+    --ui-stroke-secondary: color-mix(in srgb, var(--ui-base) var(--theme-stroke-secondary-base-mix), transparent);
+    --ui-stroke-tertiary: color-mix(in srgb, var(--ui-base) var(--theme-stroke-tertiary-base-mix), transparent);
+    --ui-stroke-quaternary: color-mix(in srgb, var(--ui-base) var(--theme-stroke-quaternary-base-mix), transparent);
     --ui-sash-hover-border: var(--ui-stroke-secondary);
     --ui-sash-hover-background: color-mix(in srgb, var(--ui-base) 4%, transparent);
     --ui-surface-background: var(--ui-bg-editor);
@@ -561,14 +534,13 @@
     --composer-rim-shade: color-mix(in srgb, #000 7%, transparent);
     --composer-rim-edge: color-mix(in srgb, var(--ui-text-primary) 4%, transparent);
     --composer-rim-edge-strong: color-mix(in srgb, var(--ui-text-primary) 6.5%, transparent);
-    --composer-rim-gradient:
-      linear-gradient(
-        168deg,
-        color-mix(in srgb, #fff 7%, transparent) 0%,
-        color-mix(in srgb, var(--ui-text-primary) 5%, transparent) 24%,
-        color-mix(in srgb, var(--ui-text-primary) 2.5%, transparent) 58%,
-        color-mix(in srgb, #000 8%, transparent) 100%
-      );
+    --composer-rim-gradient: linear-gradient(
+      168deg,
+      color-mix(in srgb, #fff 7%, transparent) 0%,
+      color-mix(in srgb, var(--ui-text-primary) 5%, transparent) 24%,
+      color-mix(in srgb, var(--ui-text-primary) 2.5%, transparent) 58%,
+      color-mix(in srgb, #000 8%, transparent) 100%
+    );
     --backdrop-invert-mul: 0;
     /* Dark mode: a dark card needs a stronger black inset to show the recess. */
     --dt-input-inset: inset 0 1px 1px color-mix(in srgb, #000 38%, transparent);
@@ -1749,7 +1721,10 @@ text-* variant utilities. */ .btn-arc {
   margin: 0 !important;
 }
 
-[data-slot='aui_assistant-message-content'] .aui-md [data-slot='code-card'] :where(.aui-shiki, .aui-shiki pre, .aui-shiki code),
+[data-slot='aui_assistant-message-content']
+  .aui-md
+  [data-slot='code-card']
+  :where(.aui-shiki, .aui-shiki pre, .aui-shiki code),
 [data-slot='aui_user-fence'] :where(code) {
   background: transparent !important;
 }
