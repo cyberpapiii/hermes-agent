@@ -308,7 +308,7 @@ function main() {
     package_files_changed: packages
   })
   if (packages.length) {
-    run("npm", ["install", "--workspace", "apps/desktop"], {
+    run("npm", ["ci", "--workspace", "apps/desktop"], {
       cwd: DEV_ROOT,
       name: "install desktop dependencies"
     })
