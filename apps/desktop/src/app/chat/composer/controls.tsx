@@ -4,7 +4,7 @@ import { KbdCombo } from '@/components/ui/kbd'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
-import { AudioLines, iconSize, Layers3, Loader2, Square, SteeringWheel, Volume2, VolumeX } from '@/lib/icons'
+import { iconSize, Layers3, Loader2, Square, SteeringWheel, Volume2, VolumeX } from '@/lib/icons'
 import { formatCombo } from '@/lib/keybinds/combo'
 import { composerIconButtonClass } from '@/components/ui/control-surface'
 import { cn } from '@/lib/utils'
@@ -129,7 +129,7 @@ export function ComposerControls({
               size="inline"
               type="button"
             >
-              <AudioLines className={iconSize.sm} />
+              <VoiceWaveformIcon />
             </Button>
           </Tip>
         ) : (
@@ -237,6 +237,18 @@ function ConversationPill({
         {label}
       </span>
     </div>
+  )
+}
+
+function VoiceWaveformIcon() {
+  const bars = [0.42, 0.72, 1, 0.58]
+
+  return (
+    <span aria-hidden className="flex h-3.5 w-3.5 items-center justify-center gap-px">
+      {bars.map((height, index) => (
+        <span className="w-0.5 rounded-full bg-current" key={index} style={{ height: `${height * 100}%` }} />
+      ))}
+    </span>
   )
 }
 
