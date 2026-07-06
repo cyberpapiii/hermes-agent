@@ -284,6 +284,7 @@ function main() {
   assertCondition(fs.existsSync(DESKTOP_ROOT), `Desktop root missing: ${DESKTOP_ROOT}`, "unsafe")
 
   ensureBranch(DEV_ROOT, "desktop-dev", "dev worktree")
+  ensureBranch(OFFICIAL_ROOT, "main", "official runtime")
   ensureCleanGit(OFFICIAL_ROOT, "official runtime checkout")
   ensureCleanGit(DEV_ROOT, "desktop-dev")
 
