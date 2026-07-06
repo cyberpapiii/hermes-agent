@@ -1,4 +1,25 @@
 import {
+  ChatCircle,
+  ChatText,
+  ChatsCircle,
+  DeviceMobile,
+  EnvelopeSimple,
+  GlobeHemisphereWest,
+  Graph,
+  Hash,
+  House,
+  Link,
+  PaperPlaneTilt,
+  Phone,
+  Sparkle,
+  type Icon
+} from '@phosphor-icons/react'
+import type { ComponentType, SVGProps } from 'react'
+
+import { SidebarPhosphorGlyph } from '@/app/shell/sidebar-phosphor'
+import { cn } from '@/lib/utils'
+
+import {
   SiApple,
   SiBilibili,
   SiDiscord,
@@ -12,10 +33,8 @@ import {
   SiWechat,
   SiWhatsapp
 } from '@icons-pack/react-simple-icons'
-import type { ComponentType, SVGProps } from 'react'
 
-import { Globe, Link as LinkIcon, MessageSquareText } from '@/lib/icons'
-import { cn } from '@/lib/utils'
+import { Globe as TablerGlobe, Link as LinkIcon, MessageSquareText } from '@/lib/icons'
 
 // We render simpleicons.org brand glyphs for platforms whose owners publish a
 // usable mark (telegram, discord, matrix, ...). A few brands — Slack, Dingtalk,
@@ -48,16 +67,56 @@ const PLATFORM_ICONS: Record<string, PlatformIconSpec> = {
   email: { Icon: SiGmail, color: '#EA4335', kind: 'brand' },
   sms: { Icon: MessageSquareText, color: '#F43F5E', kind: 'generic' },
   webhook: { Icon: LinkIcon, color: '#71717A', kind: 'generic' },
-  api_server: { Icon: Globe, color: '#64748B', kind: 'generic' },
+  api_server: { Icon: TablerGlobe, color: '#64748B', kind: 'generic' },
   weixin: { Icon: SiWechat, color: '#07C160', kind: 'brand' },
   qqbot: { Icon: SiQq, color: '#EB1923', kind: 'brand' },
   yuanbao: { Icon: SiBilibili, color: '#FB7299', kind: 'brand' }
+}
+
+const PLATFORM_SECTION_ICONS: Record<string, Icon> = {
+  api_server: GlobeHemisphereWest,
+  bluebubbles: DeviceMobile,
+  discord: ChatsCircle,
+  email: EnvelopeSimple,
+  homeassistant: House,
+  matrix: Graph,
+  mattermost: ChatsCircle,
+  qqbot: ChatText,
+  signal: Phone,
+  slack: Hash,
+  sms: ChatText,
+  telegram: PaperPlaneTilt,
+  webhook: Link,
+  weixin: ChatCircle,
+  whatsapp: ChatCircle,
+  yuanbao: Sparkle
 }
 
 interface PlatformAvatarProps {
   platformId: string
   platformName: string
   className?: string
+}
+
+/** Compact platform glyph for sidebar section headers — Phosphor mono, same box as other sections. */
+export function PlatformSectionIcon({ className, platformId, platformName }: PlatformAvatarProps) {
+  const Icon = PLATFORM_SECTION_ICONS[platformId]
+
+  if (!Icon) {
+    return (
+      <span
+        aria-hidden
+        className={cn(
+          'grid size-3.5 shrink-0 place-items-center text-[0.625rem] font-semibold leading-none text-(--ui-text-tertiary)',
+          className
+        )}
+      >
+        {platformName.charAt(0).toUpperCase()}
+      </span>
+    )
+  }
+
+  return <SidebarPhosphorGlyph className={className} icon={Icon} />
 }
 
 export function PlatformAvatar({ className, platformId, platformName }: PlatformAvatarProps) {

@@ -9,6 +9,15 @@ const REASONING_LABELS: Record<string, string> = {
   xhigh: 'Max'
 }
 
+const REASONING_DISPLAY_LABELS: Record<string, string> = {
+  none: 'Off',
+  minimal: 'Minimal',
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  xhigh: 'Maximum'
+}
+
 export function reasoningEffortLabel(effort: string): string {
   const key = normalize(effort)
 
@@ -17,6 +26,21 @@ export function reasoningEffortLabel(effort: string): string {
   }
 
   return REASONING_LABELS[key] ?? effort
+}
+
+/** Full-word effort label for the composer model pill (Codex-style). */
+export function reasoningEffortDisplayLabel(effort: string): string {
+  const key = normalize(effort)
+
+  if (!key) {
+    return ''
+  }
+
+  return REASONING_DISPLAY_LABELS[key] ?? titleCase(key)
+}
+
+export function isFastModelSession(model: string, fastMode?: boolean): boolean {
+  return Boolean(fastMode || /-fast$/i.test(modelBaseId(model)))
 }
 
 /** Which model/provider a picker should mark "current". With a live session the

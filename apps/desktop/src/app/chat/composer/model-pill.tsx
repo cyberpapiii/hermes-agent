@@ -7,8 +7,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/compon
 import { GlyphSpinner } from '@/components/ui/glyph-spinner'
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
-import { ChevronDown } from '@/lib/icons'
-import { formatModelStatusLabel } from '@/lib/model-status-label'
+import { ChevronDown, Zap } from '@/lib/icons'
+import { displayModelName, isFastModelSession, reasoningEffortDisplayLabel } from '@/lib/model-status-label'
 import { controlRadiusClass } from '@/components/ui/control-surface'
 import { cn } from '@/lib/utils'
 import {
@@ -22,10 +22,14 @@ import {
 import type { ChatBarState } from './types'
 
 const PILL = cn(
-  'inline-flex h-(--composer-control-size) max-w-40 shrink-0 items-center justify-center gap-1 px-1.5 text-xs font-normal leading-none',
+  'inline-flex h-(--composer-control-size) max-w-44 shrink-0 items-center justify-center gap-1 px-1.5',
   controlRadiusClass,
-  'text-(--ui-text-tertiary) hover:bg-(--chrome-action-hover) hover:text-foreground'
+  'hover:bg-(--chrome-action-hover)'
 )
+
+const PILL_TEXT = 'text-sm font-normal leading-[length:var(--ui-chrome-line-height)]'
+const PILL_MODEL = cn(PILL_TEXT, 'truncate text-foreground')
+const PILL_EFFORT = cn(PILL_TEXT, 'shrink-0 text-(--ui-text-tertiary)')
 
 /**
  * Composer model selector — the relocated status-bar pill. Reuses the live
@@ -51,16 +55,26 @@ export function ModelPill({
   // The model resolves a beat after the gateway/session comes up. Rather than
   // flash a literal "No model", show a quiet loader (inherits the pill text
   // color at half opacity) until a model lands.
+  const isFast = isFastModelSession(currentModel, fastMode)
+  const modelName = displayModelName(currentModel)
+  const effortLabel = reasoningEffortDisplayLabel(reasoningEffort ?? '') || 'Medium'
+
   const label = compact ? (
-    <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+    <ChevronDown className="size-3.5 shrink-0 text-(--ui-text-tertiary) opacity-70" />
   ) : (
     <>
       {currentModel.trim() ? (
-        <span className="truncate">{formatModelStatusLabel(currentModel, { fastMode, reasoningEffort })}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          {isFast ? (
+            <Zap aria-hidden className="size-3 shrink-0 text-(--ui-text-tertiary) opacity-70" />
+          ) : null}
+          <span className={PILL_MODEL}>{modelName}</span>
+          <span className={PILL_EFFORT}>{effortLabel}</span>
+        </span>
       ) : (
         <GlyphSpinner className="opacity-50" spinner="braille" />
       )}
-      <ChevronDown className="size-2.5 shrink-0 opacity-50" />
+      <ChevronDown className="size-3 shrink-0 text-(--ui-text-tertiary) opacity-70" />
     </>
   )
 

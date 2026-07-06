@@ -94,7 +94,7 @@ export function StatusbarControls({ className, leftItems = [], items = [], ...pr
   return (
     <footer
       className={cn(
-        'flex h-(--statusbar-height) shrink-0 items-center bg-transparent text-(--statusbar-text) [-webkit-app-region:no-drag]',
+        'flex h-(--statusbar-height) shrink-0 items-start bg-transparent text-(--statusbar-text) [-webkit-app-region:no-drag]',
         className
       )}
       data-slot="statusbar"

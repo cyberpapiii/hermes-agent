@@ -4,7 +4,10 @@ import { useStore } from '@nanostores/react'
 import type * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { PlatformAvatar } from '@/app/messaging/platform-icon'
+import { ChatCircle, Files, PlusCircle, PuzzlePiece } from '@phosphor-icons/react'
+
+import { PlatformSectionIcon } from '@/app/messaging/platform-icon'
+import { sidebarPhosphorNavIcon } from '@/app/shell/sidebar-phosphor'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { GlyphSpinner } from '@/components/ui/glyph-spinner'
@@ -136,17 +139,17 @@ const SIDEBAR_NAV: SidebarNavItem[] = [
   {
     id: 'new-session',
     label: '',
-    icon: props => <Codicon name="robot" {...props} />,
+    icon: sidebarPhosphorNavIcon(PlusCircle),
     action: 'new-session'
   },
   {
     id: 'skills',
     label: '',
-    icon: props => <Codicon name="symbol-misc" {...props} />,
+    icon: sidebarPhosphorNavIcon(PuzzlePiece),
     route: SKILLS_ROUTE
   },
-  { id: 'messaging', label: '', icon: props => <Codicon name="comment" {...props} />, route: MESSAGING_ROUTE },
-  { id: 'artifacts', label: '', icon: props => <Codicon name="files" {...props} />, route: ARTIFACTS_ROUTE }
+  { id: 'messaging', label: '', icon: sidebarPhosphorNavIcon(ChatCircle), route: MESSAGING_ROUTE },
+  { id: 'artifacts', label: '', icon: sidebarPhosphorNavIcon(Files), route: ARTIFACTS_ROUTE }
 ]
 
 // Two modes via the `compact` height variant (styles.css):
@@ -1133,6 +1136,7 @@ export function ChatSidebar({
                 }
                 label={s.results}
                 labelMeta={String(searchResults.length)}
+                labelSection="results"
                 onArchiveSession={onArchiveSession}
                 onBranchSession={onBranchSession}
                 onDeleteSession={onDeleteSession}
@@ -1154,6 +1158,7 @@ export function ChatSidebar({
                 dndSensors={dndSensors}
                 emptyState={<SidebarPinnedEmptyState />}
                 label={s.pinned}
+                labelSection="pinned"
                 onArchiveSession={onArchiveSession}
                 onBranchSession={onBranchSession}
                 onDeleteSession={onDeleteSession}
@@ -1284,6 +1289,7 @@ export function ChatSidebar({
                   )
                 }
                 label={sessionsLabel}
+                labelSection={worktreeGroupingActive ? 'projects' : 'sessions'}
                 labelMeta={
                   worktreeGroupingActive ? (
                     reposScanning && !projectsSkeletonVisible ? (
@@ -1351,11 +1357,7 @@ export function ChatSidebar({
                     key={group.sourceId}
                     label={group.label}
                     labelIcon={
-                      <PlatformAvatar
-                        className="size-4 rounded-[var(--overlay-control-radius)] text-[0.5625rem] [&_svg]:size-3"
-                        platformId={group.sourceId}
-                        platformName={group.label}
-                      />
+                      <PlatformSectionIcon platformId={group.sourceId} platformName={group.label} />
                     }
                     labelMeta={countLabel(group.sessions.length, group.total)}
                     onArchiveSession={onArchiveSession}
@@ -1389,7 +1391,7 @@ export function ChatSidebar({
         {contentVisible && !showSessionSections && <SidebarBlankState onNewProject={openProjectCreate} />}
 
         {contentVisible && (
-          <div className="shrink-0 px-0.5 pb-1 pt-0.5">
+          <div className="shrink-0 px-0.5 pb-[length:var(--statusbar-shell-pad-block-end)] pt-0.5">
             <ProfileRail />
           </div>
         )}

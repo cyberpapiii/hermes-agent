@@ -4,6 +4,8 @@ import {
   currentPickerSelection,
   displayModelName,
   formatModelStatusLabel,
+  isFastModelSession,
+  reasoningEffortDisplayLabel,
   reasoningEffortLabel
 } from './model-status-label'
 
@@ -24,6 +26,18 @@ describe('model-status-label', () => {
     expect(reasoningEffortLabel('high')).toBe('High')
     expect(reasoningEffortLabel('xhigh')).toBe('Max')
     expect(reasoningEffortLabel('')).toBe('')
+  })
+
+  it('maps reasoning effort to full composer-pill labels', () => {
+    expect(reasoningEffortDisplayLabel('medium')).toBe('Medium')
+    expect(reasoningEffortDisplayLabel('high')).toBe('High')
+    expect(reasoningEffortDisplayLabel('xhigh')).toBe('Maximum')
+  })
+
+  it('detects fast mode from session flag or -fast model ids', () => {
+    expect(isFastModelSession('openai/gpt-5.5', true)).toBe(true)
+    expect(isFastModelSession('openai/gpt-5.5-fast')).toBe(true)
+    expect(isFastModelSession('openai/gpt-5.5')).toBe(false)
   })
 
   it('appends fast + effort session state to the status label', () => {
