@@ -10,6 +10,9 @@ The agent execution layer that owns conversation state, model calls, tools, memo
 ### Desktop App
 The Electron frontend for Hermes that presents sessions, transcript state, configuration, tools, and local UI affordances while talking to the Runtime through supported contracts.
 
+### Theme Surface
+A named visual material in the Desktop App, such as chrome, a composer shell, a message bubble, a code card, or a popover, whose color should be owned by the theme contract rather than by one-off component styling.
+
 ### Gateway
 The runtime bridge that streams session events and exposes request/response methods used by frontends and integrations.
 
