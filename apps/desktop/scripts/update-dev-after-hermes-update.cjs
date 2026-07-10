@@ -40,6 +40,8 @@ const STALE_DEV_NAME_PATTERNS = [
   "rob/desktop-collapse-code-diffs"
 ]
 
+const GENERATED_TYPESCRIPT_OUTPUT_ROOTS = ["apps/desktop/src/", "apps/shared/src/"]
+
 function usage() {
   console.log(`Update Hermes Desktop dev after a production Hermes update.
 
@@ -154,6 +156,37 @@ function capture(cmd, cmdArgs, cwd = DEV_ROOT) {
 
 function git(cwd, gitArgs) {
   return capture("git", ["-C", cwd, ...gitArgs], cwd)
+}
+
+function cleanVerifiedTypeScriptOutputs(cwd, label) {
+  const output = git(cwd, ["ls-files", "--others", "--exclude-standard", "-z"])
+  const untracked = output ? output.split("\0").filter(Boolean) : []
+  if (untracked.length === 0) return
+
+  const generated = untracked.filter((file) => {
+    if (!GENERATED_TYPESCRIPT_OUTPUT_ROOTS.some((root) => file.startsWith(root))) return false
+    if (!file.endsWith(".js")) return false
+
+    const sourceBase = path.join(cwd, file.slice(0, -3))
+    return fs.existsSync(`${sourceBase}.ts`) || fs.existsSync(`${sourceBase}.tsx`)
+  })
+
+  // Mixed untracked state remains unsafe. Cleanup is allowed only when every
+  // path is a source-adjacent output from the upstream Desktop TypeScript build.
+  if (generated.length !== untracked.length) return
+
+  for (const file of generated) {
+    fs.unlinkSync(path.join(cwd, file))
+  }
+
+  console.log(`\n[cleanup] Removed ${generated.length} generated TypeScript output file(s) from ${label}.`)
+  writeTrace({
+    type: "action",
+    action: `remove verified TypeScript outputs from ${label}`,
+    status: "ok",
+    file_count: generated.length,
+    roots: GENERATED_TYPESCRIPT_OUTPUT_ROOTS
+  })
 }
 
 function classifyFailure(output) {
@@ -301,6 +334,8 @@ function main() {
 
   ensureBranch(DEV_ROOT, "desktop-dev", "dev worktree")
   ensureBranch(OFFICIAL_ROOT, "main", "official runtime")
+  cleanVerifiedTypeScriptOutputs(OFFICIAL_ROOT, "official main")
+  cleanVerifiedTypeScriptOutputs(DEV_ROOT, "desktop-dev")
   ensureCleanGit(OFFICIAL_ROOT, "official runtime checkout")
   ensureCleanGit(DEV_ROOT, "desktop-dev")
 
@@ -355,6 +390,7 @@ function main() {
   run("git", ["diff", "--check"], { cwd: DEV_ROOT, name: "diff whitespace check" })
   run("npm", ["run", "build", "--workspace", "apps/desktop"], { cwd: DEV_ROOT, name: "desktop build" })
 
+  cleanVerifiedTypeScriptOutputs(DEV_ROOT, "desktop-dev")
   ensureCleanGit(DEV_ROOT, "desktop-dev after verification")
   launchAndVerify()
 

@@ -80,7 +80,7 @@ Contract:
 - Continuation rule: continue only to the next fixed step after the previous check passes; there is no exploratory retry loop.
 - Stop rule: `complete` or `no-op` when all checks pass; `unsafe` for dirty or wrong-branch state; `blocked` for rebase conflicts; `failed` for dependency, typecheck, test, build, guard, or launch failures.
 - Budgets: one rebase attempt, one conditional install, one typecheck, one focused UI test run, one build, one launch verification, no automatic conflict resolution.
-- Gates: do not stash, reset, delete, push, edit official runtime code, or invent compatibility fallbacks without a separate explicit decision.
+- Gates: do not stash, reset, push, edit official runtime code, or invent compatibility fallbacks without a separate explicit decision. The one deletion exception is source-adjacent `.js` output in official `main` or `desktop-dev` when every untracked path is a verified TypeScript emit under `apps/desktop/src` or `apps/shared/src`; mixed untracked state remains unsafe.
 - Trace: append JSONL to `~/.hermes/logs/desktop-dev-update-loop.jsonl` with run id, state snapshots, actions, check results, stop reason, and output tails.
 - Handoff: report official head, dev head, checks passed or failed, trace path, and whether Hermes Dev is running from `desktop-dev`.
 
