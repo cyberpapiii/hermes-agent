@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ToolPart } from './types'
 import { classifyToolBucket, groupToolsForSummary, summarizeToolGroup } from './tool-aggregation'
+import type { ToolPart } from './types'
 
 function tool(name: string, index: number, extra: Partial<ToolPart> = {}): { index: number; part: ToolPart } {
   return {
@@ -34,6 +34,33 @@ describe('groupToolsForSummary', () => {
 
   it('keeps singleton tools as single groups', () => {
     expect(groupToolsForSummary([tool('read_file', 0)])).toEqual([{ kind: 'single', item: tool('read_file', 0) }])
+  })
+
+  it('keeps failed tools out of success aggregates', () => {
+    expect(
+      groupToolsForSummary([tool('terminal', 0), tool('terminal', 1, { isError: true }), tool('terminal', 2)])
+    ).toEqual([
+      { kind: 'single', item: tool('terminal', 0) },
+      { kind: 'single', item: tool('terminal', 1, { isError: true }) },
+      { kind: 'single', item: tool('terminal', 2) }
+    ])
+  })
+
+  it('keeps structured result failures out of success aggregates', () => {
+    expect(
+      groupToolsForSummary([
+        tool('web_search', 0),
+        tool('web_search', 1, { result: { message: 'rate limited', success: false } }),
+        tool('web_search', 2)
+      ])
+    ).toEqual([
+      { kind: 'single', item: tool('web_search', 0) },
+      {
+        kind: 'single',
+        item: tool('web_search', 1, { result: { message: 'rate limited', success: false } })
+      },
+      { kind: 'single', item: tool('web_search', 2) }
+    ])
   })
 })
 

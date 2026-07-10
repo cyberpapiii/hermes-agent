@@ -1,7 +1,8 @@
 import { translateNow } from '@/i18n'
 import { summarizeShellCommand } from '@/lib/summarize-command'
+import { extractToolErrorMessage } from '@/lib/tool-result-summary'
 
-import { contextValue, parseMaybeObject } from './format'
+import { contextValue, numberValue, parseMaybeObject } from './format'
 import type { ToolPart } from './types'
 
 export type ToolBucket = 'meta' | 'other' | 'read' | 'search' | 'shell' | 'write'
@@ -65,8 +66,7 @@ function resultSummary(part: ToolPart): string {
 
 function shellCommandPreview(part: ToolPart): string {
   const args = parseMaybeObject(part.args)
-  const command =
-    firstStringField(args, ['command', 'code', 'context', 'preview']) || contextValue(args)
+  const command = firstStringField(args, ['command', 'code', 'context', 'preview']) || contextValue(args)
 
   return command ? summarizeShellCommand(command) : ''
 }
@@ -99,6 +99,27 @@ export function isAggregatableTool(toolName: string): boolean {
   return !NON_AGGREGATABLE.has(toolName)
 }
 
+export function toolPartHasFailureSignal(part: ToolPart): boolean {
+  if (part.isError || extractToolErrorMessage(part.result)) {
+    return true
+  }
+
+  const result = parseMaybeObject(part.result)
+
+  if (result.success === false || result.ok === false) {
+    return true
+  }
+
+  if (typeof result.status === 'string' && /\b(error|failed|failure)\b/i.test(result.status)) {
+    return true
+  }
+
+  const exit = numberValue(result.exit_code)
+  const hasOutput = Boolean(firstStringField(result, ['output', 'stdout', 'stderr'])?.trim())
+
+  return exit !== null && exit !== 0 && !hasOutput
+}
+
 export function groupToolsForSummary(items: readonly IndexedToolPart[]): ToolSummaryGroup[] {
   const groups: ToolSummaryGroup[] = []
   let pending: IndexedToolPart[] = []
@@ -120,9 +141,10 @@ export function groupToolsForSummary(items: readonly IndexedToolPart[]): ToolSum
   }
 
   for (const item of items) {
-    if (!isAggregatableTool(item.part.toolName)) {
+    if (toolPartHasFailureSignal(item.part) || !isAggregatableTool(item.part.toolName)) {
       flush()
       groups.push({ kind: 'single', item })
+
       continue
     }
 
@@ -179,6 +201,7 @@ export function summarizeToolGroup(group: Extract<ToolSummaryGroup, { kind: 'gro
 
     case 'read': {
       const reads = group.items.filter(item => item.part.toolName === 'read_file').length
+
       const lists = group.items.filter(item =>
         ['glob', 'list_dir', 'list_files', 'search_files'].includes(item.part.toolName)
       ).length
@@ -208,14 +231,19 @@ export function toolGroupIcon(group: Extract<ToolSummaryGroup, { kind: 'group' }
   switch (group.bucket) {
     case 'shell':
       return 'terminal'
+
     case 'read':
       return 'file'
+
     case 'search':
       return 'search'
+
     case 'write':
       return 'edit'
+
     case 'meta':
       return 'tools'
+
     default:
       return 'tools'
   }

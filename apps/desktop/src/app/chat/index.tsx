@@ -440,7 +440,11 @@ export function ChatView({
     requestComposerInsertRefs([sessionInlineRef(session)], { target: 'main' })
   }, [])
 
-  const { dragKind, dropHandlers } = useFileDropZone({ enabled: showChatBar, onDropFiles, onDropSession })
+  const { dragKind, dropHandlers } = useFileDropZone({
+    enabled: showChatBar && !loadingSession,
+    onDropFiles,
+    onDropSession
+  })
 
   return (
     <div

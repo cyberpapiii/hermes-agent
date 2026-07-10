@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useEffect, useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { $toolDisclosureStates } from '@/store/tool-view'
+
 import { Thread } from '.'
 
 const createdAt = new Date('2026-05-01T00:00:00.000Z')
@@ -243,6 +245,41 @@ function assistantImageMessage(running = false): ThreadMessage {
       }
     ],
     status: running ? { type: 'running' } : { type: 'complete', reason: 'stop' },
+    createdAt,
+    metadata: {
+      unstable_state: null,
+      unstable_annotations: [],
+      unstable_data: [],
+      steps: [],
+      custom: {}
+    }
+  } as ThreadMessage
+}
+
+function assistantMixedImageAndWorkMessage(): ThreadMessage {
+  return {
+    id: 'assistant-image-and-work-done',
+    role: 'assistant',
+    content: [
+      {
+        type: 'tool-call',
+        toolCallId: 'image-1',
+        toolName: 'image_generate',
+        args: { prompt: 'draw a cat' },
+        argsText: JSON.stringify({ prompt: 'draw a cat' }),
+        result: { image: 'https://cdn.example/cat.png', success: true }
+      },
+      {
+        type: 'tool-call',
+        toolCallId: 'read-1',
+        toolName: 'read_file',
+        args: { path: 'prompt.txt' },
+        argsText: JSON.stringify({ path: 'prompt.txt' }),
+        result: 'draw a cat'
+      },
+      { type: 'text', text: 'The generated image is ready.' }
+    ],
+    status: { type: 'complete', reason: 'stop' },
     createdAt,
     metadata: {
       unstable_state: null,
@@ -530,6 +567,7 @@ function DismissibleErrorHarness({ onDismissError }: { onDismissError: (messageI
 describe('assistant-ui streaming renderer', () => {
   beforeEach(() => {
     resizeObservers.clear()
+    $toolDisclosureStates.set({})
   })
 
   it('renders assistant text incrementally before completion', async () => {
@@ -768,11 +806,24 @@ describe('assistant-ui streaming renderer', () => {
     const { container } = render(<MessageHarness message={assistantImageMessage()} />)
 
     await waitFor(() => {
-      expect(screen.getByRole('img', { name: 'Generated image' }).getAttribute('src')).toBe(
+      expect(within(container).getByRole('img', { name: 'Generated image' }).getAttribute('src')).toBe(
         'https://cdn.example/cat.png'
       )
     })
     expect(container.querySelector('[data-slot="aui_generated-image"]')).toBeTruthy()
     expect(screen.queryByRole('status', { name: /rendering image/i })).toBeNull()
+  })
+
+  it('keeps generated media visible when completed background tools share its group', async () => {
+    const { container } = render(<MessageHarness message={assistantMixedImageAndWorkMessage()} />)
+    const ui = within(container)
+
+    await waitFor(() => {
+      expect(ui.getByRole('img', { name: 'Generated image' }).getAttribute('src')).toBe('https://cdn.example/cat.png')
+    })
+
+    expect(ui.getByRole('button', { name: /worked/i }).getAttribute('aria-expanded')).toBe('false')
+    expect(ui.queryByRole('button', { name: /read prompt\.txt/i })).toBeNull()
+    expect(container.textContent).toContain('The generated image is ready.')
   })
 })

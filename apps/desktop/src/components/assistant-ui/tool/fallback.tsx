@@ -5,8 +5,8 @@ import { useStore } from '@nanostores/react'
 import {
   Children,
   createContext,
-  memo,
   type FC,
+  memo,
   type PropsWithChildren,
   type ReactNode,
   useCallback,
@@ -22,8 +22,8 @@ import { useElapsedSeconds } from '@/components/chat/activity-timer'
 import { ActivityTimerText } from '@/components/chat/activity-timer-text'
 import { CompactMarkdown } from '@/components/chat/compact-markdown'
 import { FileDiffPanel } from '@/components/chat/diff-lines'
-import { GeneratedImage } from '@/components/chat/generated-image-result'
 import { DisclosureRow } from '@/components/chat/disclosure-row'
+import { GeneratedImage } from '@/components/chat/generated-image-result'
 import { ZoomableImage } from '@/components/chat/zoomable-image'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
@@ -52,6 +52,7 @@ import {
   cleanVisibleText,
   countDiffLineStats,
   groupToolsForSummary,
+  type IndexedToolPart,
   inlineDiffFromResult,
   isFileEditTool,
   isPreviewableTarget,
@@ -62,7 +63,6 @@ import {
   summarizeToolGroup,
   toolCopyPayload,
   toolGroupIcon,
-  type IndexedToolPart,
   type ToolPart,
   toolPartDisclosureId,
   type ToolStatus,
@@ -79,21 +79,18 @@ const ToolEmbedContext = createContext(false)
 // Shared header chrome for tool rows. Both the single-tool DisclosureRow
 // and the multi-tool group header pass through these constants so a
 // "Patch" row and a "Tool actions · 2 steps" row are visually identical.
-const TOOL_HEADER_TITLE_CLASS =
-  'text-tool font-medium leading-(--conversation-line-height) text-(--ui-text-secondary)'
+const TOOL_HEADER_TITLE_CLASS = 'text-tool font-medium leading-(--conversation-line-height) text-(--ui-text-secondary)'
 
 const TOOL_HEADER_DURATION_CLASS = 'shrink-0 text-[0.625rem] tabular-nums text-(--ui-text-tertiary)'
 
-const TOOL_HEADER_SUBTITLE_CLASS =
-  'text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)'
+const TOOL_HEADER_SUBTITLE_CLASS = 'text-caption leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)'
 
 const TOOL_HEADER_GLYPH_WRAP_CLASS = 'grid size-3.5 shrink-0 place-items-center self-center'
 
 // Glass-style section label that sits above any pre/JSON/output block.
 // Lowercase tracking + tiny size so it reads as a quiet field label rather
 // than a chrome heading. Used for "stdout", "stderr", "Search results", etc.
-const TOOL_SECTION_LABEL_CLASS =
-  'mb-1 text-meta font-medium uppercase tracking-[0.08em] text-(--ui-text-tertiary)'
+const TOOL_SECTION_LABEL_CLASS = 'mb-1 text-meta font-medium uppercase tracking-[0.08em] text-(--ui-text-tertiary)'
 
 // Inset scroll surface for any detail body. The expanded tool row owns the
 // border; the payload itself is just clipped raw text.
@@ -388,11 +385,11 @@ function ToolEntry({ part }: ToolEntryProps) {
 
   const hasExpandableContent = Boolean(
     view.imageUrl ||
-      view.inlineDiff ||
-      showDetail ||
-      hasSearchHits ||
-      view.bodyExpandable ||
-      toolViewMode === 'technical'
+    view.inlineDiff ||
+    showDetail ||
+    hasSearchHits ||
+    view.bodyExpandable ||
+    toolViewMode === 'technical'
   )
 
   // copyAction reads the uncapped view.detail; clampForDisplay below only bounds
@@ -699,9 +696,8 @@ function useToolWindow(enabled: boolean) {
  * The DOM shape is the same either way — only classes flip — so a run that
  * crosses the threshold mid-stream never remounts a row. `ToolEmbedContext` is
  * false so every row owns its own chrome (timer / preview / copy / approval).
- * After the message settles, {@link SettledAggregatedToolGroup} collapses
- * consecutive same-bucket tools into Codex-style summary rows without touching
- * the live layout.
+ * Settled callers can reuse {@link AggregatedIndexedToolList} to collapse
+ * consecutive same-bucket tools without touching the live layout.
  */
 export const FlatToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; startIndex: number }>> = ({
   children,
@@ -734,23 +730,6 @@ export const FlatToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; startIn
   )
 }
 
-function messagePartToToolPart(part: {
-  args?: unknown
-  isError?: boolean
-  result?: unknown
-  toolCallId?: string
-  toolName?: string
-}): ToolPart {
-  return {
-    args: part.args,
-    isError: part.isError,
-    result: part.result,
-    toolCallId: part.toolCallId,
-    toolName: part.toolName || 'tool',
-    type: 'tool-call'
-  }
-}
-
 function SettledToolPartRow({ part }: { part: ToolPart }) {
   if (part.toolName === 'todo') {
     return null
@@ -780,18 +759,19 @@ const AggregatedToolSummaryRow: FC<{
   group: Extract<ToolSummaryGroup, { kind: 'group' }>
   messageId: string
 }> = ({ group, messageId }) => {
-  const [open, setOpen] = useState(false)
   const summary = summarizeToolGroup(group)
   const icon = toolGroupIcon(group)
   const firstIndex = group.items[0]?.index ?? 0
   const lastIndex = group.items[group.items.length - 1]?.index ?? firstIndex
+  const disclosureId = `tool-aggregate:${messageId}:${firstIndex}-${lastIndex}`
+  const open = useStore($toolDisclosureOpen(disclosureId)) ?? false
 
   return (
     <div
       className="min-w-0 max-w-full overflow-hidden text-tool text-(--ui-text-tertiary)"
       data-slot="tool-aggregate-row"
     >
-      <DisclosureRow onToggle={() => setOpen(!open)} open={open}>
+      <DisclosureRow onToggle={() => setToolDisclosureOpen(disclosureId, !open)} open={open}>
         <span className="flex min-w-0 items-center gap-1.5">
           <ToolGlyph copy={{ statusDone: '', statusError: '', statusRecovered: '', statusRunning: '' }} icon={icon} />
           <span className={TOOL_HEADER_TITLE_CLASS}>{summary}</span>
@@ -841,68 +821,10 @@ export const AggregatedIndexedToolList: FC<{ items: readonly IndexedToolPart[] }
   )
 }
 
-export const SettledAggregatedToolGroup: FC<{ endIndex: number; startIndex: number }> = ({ endIndex, startIndex }) => {
-  const messageId = useAuiState(s => s.message.id)
-  const parts = useAuiState(s => s.message.parts)
-  const indexedTools = useMemo(() => {
-    const items: IndexedToolPart[] = []
-
-    parts.slice(Math.max(0, startIndex), endIndex + 1).forEach((part, offset) => {
-      if (part?.type !== 'tool-call') {
-        return
-      }
-
-      items.push({
-        index: startIndex + offset,
-        part: messagePartToToolPart(part)
-      })
-    })
-
-    return items
-  }, [endIndex, parts, startIndex])
-  const enterRef = useEnterAnimation(false, `tool-group-settled:${messageId}:${startIndex}`)
-
-  if (!indexedTools.length) {
-    return null
-  }
-
-  return (
-    <ToolEmbedContext.Provider value={false}>
-      <div
-        className="grid min-w-0 max-w-full gap-(--tool-row-gap) overflow-hidden"
-        data-slot="tool-block"
-        data-tool-group=""
-        ref={enterRef}
-      >
-        <AggregatedIndexedToolList items={indexedTools} />
-      </div>
-    </ToolEmbedContext.Provider>
-  )
-}
-
-export const ToolGroupSlot: FC<PropsWithChildren<{ endIndex: number; startIndex: number }>> = ({
-  children,
-  endIndex,
-  startIndex
-}) => {
-  const messageRunning = useAuiState(selectMessageRunning)
-
-  if (messageRunning) {
-    return (
-      <FlatToolGroupSlot endIndex={endIndex} startIndex={startIndex}>
-        {children}
-      </FlatToolGroupSlot>
-    )
-  }
-
-  return <SettledAggregatedToolGroup endIndex={endIndex} startIndex={startIndex} />
-}
-
 /**
  * Per-tool fallback. Now strictly returns a single ToolEntry — the
- * grouping decision lives in ToolGroupSlot above, so this never swaps
- * its return type and the underlying ToolEntry stays mounted across
- * group-shape changes.
+ * parent message renderer owns grouping, so this never swaps its return type
+ * and the underlying ToolEntry stays mounted across group-shape changes.
  */
 export const ToolFallback = ({ toolCallId, toolName, args, isError, result }: ToolCallMessagePartProps) => {
   const part: ToolPart = { args, isError, result, toolCallId, toolName, type: 'tool-call' }

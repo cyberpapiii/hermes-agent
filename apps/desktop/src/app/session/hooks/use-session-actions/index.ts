@@ -5,7 +5,7 @@ import type { NavigateFunction } from 'react-router-dom'
 import { deleteSession, getSessionMessages, setSessionArchived } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { preserveLocalAssistantErrors, toChatMessages } from '@/lib/chat-messages'
-import { replaceUsageForSession, seedUsageFromStoredTokens } from '@/lib/session-usage'
+import { mergeUsageForActiveSession, replaceUsageForSession, seedUsageFromStoredTokens } from '@/lib/session-usage'
 import { setSessionYolo } from '@/lib/yolo-session'
 import { clearQueuedPrompts } from '@/store/composer-queue'
 import { $pinnedSessionIds } from '@/store/layout'
@@ -349,6 +349,10 @@ export function useSessionActions({
 
       await ensureGatewayProfile(sessionProfile)
 
+      if (!isCurrentResume()) {
+        return
+      }
+
       // Re-check after the profile-resolve / gateway-swap awaits above: the
       // cache may have changed, and takeWarmCache re-validates belongs-to and
       // purges a cross-wired mapping before we trust the fast-path.
@@ -389,10 +393,14 @@ export function useSessionActions({
           setSessionStartedAt(Date.now())
 
           try {
-            await requestGateway('session.usage', { session_id: cachedRuntimeId })
+            const usage = await requestGateway<UsageStats>('session.usage', { session_id: cachedRuntimeId })
 
             if (!isCurrentResume()) {
               return
+            }
+
+            if (usage) {
+              mergeUsageForActiveSession(cachedRuntimeId, usage)
             }
 
             return

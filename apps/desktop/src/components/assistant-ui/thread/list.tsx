@@ -109,9 +109,15 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
   loadingIndicator,
   sessionKey
 }) => {
-  const messageStructure = useAuiState(s =>
-    s.thread.messages.map((message, index) => `${index}:${message.id}:${message.role}`).join('\n')
+  const messageMutationSignature = useAuiState(s =>
+    s.thread.messages
+      .map(
+        (message, index) =>
+          `${index}:${message.id}:${message.role}:${message.status?.type || ''}:${message.content?.length ?? 0}`
+      )
+      .join('\n')
   )
+
   const messageSignature = useAuiState(s =>
     s.thread.messages
       .map((message, index) => `${index}:${message.id}:${message.role}:${messagePartWeight(message)}`)
@@ -319,7 +325,7 @@ const ThreadMessageListInner: FC<ThreadMessageListProps> = ({
                 className="flex min-w-0 flex-col gap-(--conversation-turn-gap) pb-(--conversation-turn-gap)"
                 key={group.id}
               >
-                <MessageRenderBoundary resetKey={messageStructure}>
+                <MessageRenderBoundary resetKey={messageMutationSignature}>
                   {group.kind === 'turn' ? (
                     <div
                       className="composer-human-ai-pair-container relative flex min-w-0 flex-col gap-(--conversation-turn-gap)"

@@ -387,12 +387,9 @@ describe('flat tool list approval surfacing', () => {
 
     first.unmount()
 
-    const { container } = render(<GroupHarness message={completedOnlyMessage()} />)
+    render(<GroupHarness message={completedOnlyMessage()} />)
 
-    await waitFor(() => {
-      expect(container.querySelector('[data-slot="aui_completed-work-disclosure"]')).not.toBeNull()
-    })
-
+    expect((await screen.findByRole('button', { name: /worked/i })).getAttribute('aria-expanded')).toBe('true')
     expect(screen.queryByLabelText('Dismiss')).toBeNull()
   })
 
@@ -438,20 +435,14 @@ describe('flat tool list approval surfacing', () => {
     })
   })
 
-  it('moves embedded working update lines from the final text into completed work', async () => {
+  it('does not parse an unstructured final text part into synthetic work sections', async () => {
     render(<GroupHarness message={completedEmbeddedWorkingUpdatesMessage()} />)
 
     const worked = await screen.findByRole('button', { name: /worked/i })
 
     expect(worked.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText(/Working update 1/)).toBeNull()
+    expect(screen.getByText(/Working update 1/)).not.toBeNull()
+    expect(screen.getByText(/Working update 2/)).not.toBeNull()
     expect(screen.getByText(/Created the sandbox files/)).not.toBeNull()
-
-    fireEvent.click(worked)
-
-    await waitFor(() => {
-      expect(screen.getByText(/Working update 1/)).not.toBeNull()
-      expect(screen.getByText(/Working update 2/)).not.toBeNull()
-    })
   })
 })

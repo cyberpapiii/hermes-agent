@@ -12,6 +12,7 @@ import {
   type GatewayEventPayload,
   reasoningPart,
   renderMediaTags,
+  replaceReasoningPreviewPart,
   upsertToolPart
 } from '@/lib/chat-messages'
 import {
@@ -267,17 +268,7 @@ export function useMessageStream({
 
       mutateStream(
         sessionId,
-        (parts, message) => {
-          if (replace && chatMessageText(message).trim()) {
-            return parts
-          }
-
-          if (replace) {
-            return [...parts.filter(part => part.type !== 'reasoning'), reasoningPart(delta)]
-          }
-
-          return appendReasoningPart(parts, delta)
-        },
+        parts => replaceReasoningPreviewPart(parts, delta),
         () => [reasoningPart(delta)]
       )
     },
@@ -359,9 +350,15 @@ export function useMessageStream({
         const replaceTextPart = (parts: ChatMessagePart[]) => {
           const visibleFinalText = stripGeneratedImageEchoes(finalText, generatedImageEchoSources(parts)).trim()
           const dedupeReference = normalize(visibleFinalText)
+          const lastTextIndex = parts.findLastIndex(part => part.type === 'text')
 
-          const kept = parts.filter(part => {
-            if (part.type === 'text') {
+          const terminalTextIndex =
+            lastTextIndex >= 0 && !parts.slice(lastTextIndex + 1).some(part => part.type === 'tool-call')
+              ? lastTextIndex
+              : -1
+
+          const kept = parts.filter((part, index) => {
+            if (part.type === 'text' && index === terminalTextIndex) {
               return false
             }
 

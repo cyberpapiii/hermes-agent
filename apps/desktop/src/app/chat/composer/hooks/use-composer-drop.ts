@@ -1,4 +1,4 @@
-import { type DragEvent as ReactDragEvent, useRef, useState } from 'react'
+import { type DragEvent as ReactDragEvent, useEffect, useRef, useState } from 'react'
 
 import { triggerHaptic } from '@/lib/haptics'
 
@@ -8,6 +8,7 @@ import type { ChatBarProps } from '../types'
 
 interface UseComposerDropArgs {
   cwd: ChatBarProps['cwd']
+  enabled?: boolean
   insertInlineRefs: (refs: InlineRefInput[]) => boolean
   onAttachDroppedItems: ChatBarProps['onAttachDroppedItems']
   requestMainFocus: () => void
@@ -22,6 +23,7 @@ interface UseComposerDropArgs {
  */
 export function useComposerDrop({
   cwd,
+  enabled = true,
   insertInlineRefs,
   onAttachDroppedItems,
   requestMainFocus
@@ -34,8 +36,15 @@ export function useComposerDrop({
     setDragActive(false)
   }
 
+  useEffect(() => {
+    if (!enabled) {
+      dragDepthRef.current = 0
+      setDragActive(false)
+    }
+  }, [enabled])
+
   const handleDragEnter = (event: ReactDragEvent<HTMLFormElement>) => {
-    if (!onAttachDroppedItems || !dragHasAttachments(event.dataTransfer, HERMES_PATHS_MIME)) {
+    if (!enabled || !onAttachDroppedItems || !dragHasAttachments(event.dataTransfer, HERMES_PATHS_MIME)) {
       return
     }
 
@@ -48,7 +57,7 @@ export function useComposerDrop({
   }
 
   const handleDragOver = (event: ReactDragEvent<HTMLFormElement>) => {
-    if (!onAttachDroppedItems || !dragHasAttachments(event.dataTransfer, HERMES_PATHS_MIME)) {
+    if (!enabled || !onAttachDroppedItems || !dragHasAttachments(event.dataTransfer, HERMES_PATHS_MIME)) {
       return
     }
 
@@ -57,7 +66,7 @@ export function useComposerDrop({
   }
 
   const handleDragLeave = (event: ReactDragEvent<HTMLFormElement>) => {
-    if (!onAttachDroppedItems) {
+    if (!enabled || !onAttachDroppedItems) {
       return
     }
 
@@ -70,7 +79,7 @@ export function useComposerDrop({
   }
 
   const handleDrop = (event: ReactDragEvent<HTMLFormElement>) => {
-    if (!onAttachDroppedItems) {
+    if (!enabled || !onAttachDroppedItems) {
       return
     }
 
@@ -105,7 +114,7 @@ export function useComposerDrop({
   }
 
   const handleInputDragOver = (event: ReactDragEvent<HTMLDivElement>) => {
-    if (!dragHasAttachments(event.dataTransfer, HERMES_PATHS_MIME)) {
+    if (!enabled || !dragHasAttachments(event.dataTransfer, HERMES_PATHS_MIME)) {
       return
     }
 
@@ -115,7 +124,7 @@ export function useComposerDrop({
   }
 
   const handleInputDrop = (event: ReactDragEvent<HTMLDivElement>) => {
-    if (!dragHasAttachments(event.dataTransfer, HERMES_PATHS_MIME)) {
+    if (!enabled || !dragHasAttachments(event.dataTransfer, HERMES_PATHS_MIME)) {
       return
     }
 

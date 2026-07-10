@@ -9,6 +9,7 @@ import { $activeGatewayProfile, $newChatProfile } from '@/store/profile'
 import {
   $activeSessionId,
   $currentCwd,
+  $currentUsage,
   $messages,
   $resumeFailedSessionId,
   setActiveSessionId,
@@ -568,7 +569,7 @@ describe('resumeSession warm-cache mapping integrity', () => {
 
     const requestGateway = vi.fn(async (method: string) => {
       if (method === 'session.usage') {
-        return { input: 0, output: 0, total: 0 } as never
+        return { context_percent: 37, input: 12, output: 4, total: 16 } as never
       }
 
       return {} as never
@@ -590,5 +591,6 @@ describe('resumeSession warm-cache mapping integrity', () => {
     const methods = requestGateway.mock.calls.map(([method]) => method)
     expect(methods).not.toContain('session.resume')
     expect(runtimeIdByStoredSessionIdRef.current.get('stored-A')).toBe('rt-A')
+    expect($currentUsage.get()).toMatchObject({ context_percent: 37, input: 12, output: 4, total: 16 })
   })
 })

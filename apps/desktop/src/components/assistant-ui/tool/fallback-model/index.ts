@@ -15,6 +15,7 @@ import {
   unwrapToolPayload
 } from './format'
 import { findFirstUrl, hostnameOf, looksLikePath, looksLikeUrl } from './targets'
+import { toolPartHasFailureSignal } from './tool-aggregation'
 import type {
   BuildToolViewOptions,
   CountMetric,
@@ -755,6 +756,10 @@ function extractSearchResults(result: unknown, limit = 6): SearchResultRow[] {
 }
 
 function toolErrorText(part: ToolPart, result: Record<string, unknown>): string {
+  if (!toolPartHasFailureSignal(part)) {
+    return ''
+  }
+
   const extractedError = extractToolErrorMessage(part.result)
 
   if (part.isError) {
@@ -1506,8 +1511,8 @@ function toolBodyLikelyExpandable(
   if (part.toolName === 'terminal' || part.toolName === 'execute_code') {
     return Boolean(
       firstStringField(resultRecord, ['output', 'stdout', 'stderr']) ||
-        (Array.isArray(resultRecord.lines) &&
-          resultRecord.lines.some(line => typeof line === 'string' && line.length > 0))
+      (Array.isArray(resultRecord.lines) &&
+        resultRecord.lines.some(line => typeof line === 'string' && line.length > 0))
     )
   }
 
@@ -1535,7 +1540,9 @@ function toolBodyLikelyExpandable(
     return Boolean(cronjobDetail(argsRecord, resultRecord).trim())
   }
 
-  return Boolean(contextValue(part.result).trim() || contextValue(part.args).trim() || Object.keys(resultRecord).length > 0)
+  return Boolean(
+    contextValue(part.result).trim() || contextValue(part.args).trim() || Object.keys(resultRecord).length > 0
+  )
 }
 
 export function buildToolView(
