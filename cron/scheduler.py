@@ -238,7 +238,15 @@ _LEGACY_HOME_TARGET_ENV_VARS = {
     "QQBOT_HOME_CHANNEL": "QQ_HOME_CHANNEL",
 }
 
-from cron.jobs import get_due_jobs, mark_job_run, save_job_output, advance_next_run, claim_dispatch, heartbeat_run_claim
+from cron.jobs import (
+    advance_next_run,
+    claim_dispatch,
+    get_due_jobs,
+    heartbeat_run_claim,
+    mark_job_run,
+    record_job_preflight_failure,
+    save_job_output,
+)
 
 # Sentinel: when a cron agent has nothing new to report, it can start its
 # response with this marker to suppress delivery.  Output is still saved
@@ -579,6 +587,14 @@ def _resolve_origin(job: dict) -> Optional[dict]:
     if platform and chat_id:
         return origin
     return None
+
+
+def _resolve_continuation_target(job: dict) -> Optional[dict]:
+    """Return an explicit continuation destination, falling back to origin."""
+    target = job.get("continuation_target")
+    if isinstance(target, dict) and target.get("platform") and target.get("chat_id"):
+        return target
+    return _resolve_origin(job)
 
 
 def _cron_mirror_delivery_enabled(job: dict, cfg: Optional[dict] = None) -> bool:
@@ -1496,12 +1512,13 @@ def _deliver_result(job: dict, content: str, adapters=None, loop=None) -> Option
 
         # Diagnostic: log thread_id for topic-aware delivery debugging
         origin = _resolve_origin(job) or {}
-        origin_thread = origin.get("thread_id")
-        if origin_thread and not thread_id:
+        continuation = _resolve_continuation_target(job) or {}
+        continuation_thread = continuation.get("thread_id")
+        if continuation_thread and not thread_id:
             logger.warning(
-                "Job '%s': origin has thread_id=%s but delivery target lost it "
+                "Job '%s': continuation has thread_id=%s but delivery target lost it "
                 "(deliver=%s, target=%s)",
-                job["id"], origin_thread, job.get("deliver", "local"), target,
+                job["id"], continuation_thread, job.get("deliver", "local"), target,
             )
         elif thread_id:
             logger.debug(
@@ -1513,11 +1530,11 @@ def _deliver_result(job: dict, content: str, adapters=None, loop=None) -> Option
         # / home-channel-fallback target is never mirrored (it is not the
         # conversation the job was created in, and may have no session at all).
         mirror_this_target = mirror_enabled and _target_matches_origin(
-            origin, platform_name, chat_id, thread_id
+            continuation, platform_name, chat_id, thread_id
         )
         # Pass the origin's user_id so a per-user-isolated group chat resolves to
         # the exact member who scheduled the job — parity with send_message.
-        origin_user_id = origin.get("user_id") if mirror_this_target else None
+        origin_user_id = continuation.get("user_id") if mirror_this_target else None
 
         # Built-in names resolve to their enum member; plugin platform names
         # create dynamic members via Platform._missing_().
@@ -2483,7 +2500,10 @@ def _guard_job_credential_exfil(job: dict) -> None:
 
 
 def run_job(
-    job: dict, *, defer_agent_teardown: Optional[list] = None
+    job: dict,
+    *,
+    defer_agent_teardown: Optional[list] = None,
+    preflight_only: bool = False,
 ) -> tuple[bool, str, str, Optional[str]]:
     """
     Execute a single cron job.
@@ -2523,6 +2543,8 @@ def run_job(
     #                               the whole point of no_agent is that there
     #                               is no agent to wake
     if job.get("no_agent"):
+        if preflight_only:
+            return True, "", "", None
         script_path = job.get("script")
         if not script_path:
             err = "no_agent=True but no script is set for this job"
@@ -2618,11 +2640,12 @@ def run_job(
     # Initialize SQLite session store so cron job messages are persisted
     # and discoverable via session_search (same pattern as gateway/run.py).
     _session_db = None
-    try:
-        from hermes_state import SessionDB
-        _session_db = SessionDB()
-    except Exception as e:
-        logger.debug("Job '%s': SQLite session store not available: %s", job.get("id", "?"), e)
+    if not preflight_only:
+        try:
+            from hermes_state import SessionDB
+            _session_db = SessionDB()
+        except Exception as e:
+            logger.debug("Job '%s': SQLite session store not available: %s", job.get("id", "?"), e)
 
     # Wake-gate: if this job has a pre-check script, run it BEFORE building
     # the prompt so a ``{"wakeAgent": false}`` response can short-circuit
@@ -2763,12 +2786,16 @@ def run_job(
     else:
         _terminal_cwd_lock.acquire_read()
 
+    _parent_tokens = None
     # Everything after the acquire MUST live inside this try, so the finally
     # below always releases the lock even if the env override or any later
     # statement raises.  A leaked writer would deadlock the whole scheduler
     # (every future job blocks on acquire_*); a leaked reader blocks all
     # future writers.  Acquire itself can't leak (it either blocks or returns).
     try:
+        from cron.runtime_context import activate_parent_job
+
+        _parent_tokens = activate_parent_job(job)
         if _job_workdir:
             os.environ["TERMINAL_CWD"] = _job_workdir
             logger.info("Job '%s': using workdir %s", job_id, _job_workdir)
@@ -3004,6 +3031,13 @@ def run_job(
                 f"(or pin the original values to keep them). See #44585."
             )
 
+        # Side-effect-free probe used by finite one-shots before their durable
+        # dispatch claim. The caller supplies a copy with scripts/skills removed,
+        # so reaching this point proves model/provider/auth/drift validation
+        # succeeded without executing user code or constructing an agent.
+        if preflight_only:
+            return True, "", "", None
+
         fallback_model = get_fallback_chain(_cfg) or None
         credential_pool = None
         runtime_provider = str(runtime.get("provider") or "").strip().lower()
@@ -3136,6 +3170,7 @@ def run_job(
         # env passthrough registrations) when the cron run hops into the worker
         # thread used for inactivity timeout monitoring.
         _cron_context = contextvars.copy_context()
+
         _cron_future = _cron_pool.submit(_cron_context.run, agent.run_conversation, prompt)
         _inactivity_timeout = False
         try:
@@ -3315,6 +3350,10 @@ def run_job(
         return False, output, "", error_msg
 
     finally:
+        if _parent_tokens is not None:
+            from cron.runtime_context import reset_parent_job
+
+            reset_parent_job(_parent_tokens)
         # Restore TERMINAL_CWD to whatever it was before this job ran.  We
         # only ever mutate it when the job has a workdir; see the setup block
         # at the top of run_job for the serialization guarantee.
@@ -3394,6 +3433,31 @@ def _teardown_cron_agent(agent, job_id: str) -> None:
         logger.debug("Job '%s': failed to reap stale auxiliary clients: %s", job_id, e)
 
 
+def _is_finite_agent_oneshot(job: dict) -> bool:
+    repeat = job.get("repeat") or {}
+    times = repeat.get("times")
+    schedule = job.get("schedule")
+    return (
+        not job.get("no_agent")
+        and isinstance(schedule, dict)
+        and schedule.get("kind") == "once"
+        and isinstance(times, int)
+        and times > 0
+    )
+
+
+def _preflight_job_runtime(job: dict) -> tuple[bool, str, str, Optional[str]]:
+    """Validate one-shot inference configuration without running user content."""
+    probe = dict(job)
+    probe.pop("script", None)
+    probe.pop("workdir", None)
+    probe["skill"] = None
+    probe["skills"] = []
+    probe["context_from"] = []
+    probe["prompt"] = "Cron inference preflight"
+    return run_job(probe, preflight_only=True)
+
+
 def run_one_job(job: dict, *, adapters=None, loop=None, verbose: bool = False) -> bool:
     """Run ONE due job end-to-end: execute → save output → deliver → mark.
 
@@ -3410,14 +3474,9 @@ def run_one_job(job: dict, *, adapters=None, loop=None, verbose: bool = False) -
     failure is recorded via ``mark_job_run``), False only if processing raised.
     """
     try:
-        # Pre-run dispatch claim (issue #38758): atomically commit a finite
-        # one-shot's dispatch BEFORE its side effect runs, so a tick that dies
-        # mid-execution (gateway kill, OOM, segfault, hard-timeout) cannot
-        # re-fire the job forever on restart. No-op for recurring jobs (they
-        # use advance_next_run) and infinite/no-repeat jobs. This lives here in
-        # the shared body so BOTH the built-in ticker and the external provider
-        # (Chronos fire_due) get at-most-times semantics.
-        if not claim_dispatch(job["id"]):
+        # Script-only jobs have no inference preflight; claim before the script
+        # exactly as before so script side effects remain at-most-once.
+        if job.get("no_agent") and not claim_dispatch(job["id"]):
             logger.info(
                 "Job '%s': one-shot dispatch limit reached — skipping",
                 job.get("name", job["id"]),
@@ -3449,6 +3508,46 @@ def run_one_job(job: dict, *, adapters=None, loop=None, verbose: bool = False) -
         # interpreter-shutdown guard in _deliver_result.
         _deferred_agents: list = []
         try:
+            if not job.get("no_agent"):
+                if _is_finite_agent_oneshot(job):
+                    preflight_ok, preflight_output, _, preflight_error = (
+                        _preflight_job_runtime(job)
+                    )
+                    if not preflight_ok:
+                        error_text = preflight_error or "Cron inference preflight failed"
+                        record_job_preflight_failure(job["id"], error_text)
+                        try:
+                            save_job_output(job["id"], preflight_output)
+                        except Exception as save_exc:
+                            logger.error(
+                                "Failed to save preflight output for job %s: %s",
+                                job["id"],
+                                save_exc,
+                            )
+                        try:
+                            _deliver_result(
+                                job,
+                                _summarize_cron_failure_for_delivery(job, error_text),
+                                adapters=adapters,
+                                loop=loop,
+                            )
+                        except Exception as delivery_exc:
+                            logger.error(
+                                "Failed to deliver preflight error for job %s: %s",
+                                job["id"],
+                                delivery_exc,
+                            )
+                        return False
+
+                # Inference is valid. Commit the occurrence before scripts,
+                # tools, or model calls can perform side effects.
+                if not claim_dispatch(job["id"]):
+                    logger.info(
+                        "Job '%s': one-shot dispatch limit reached — skipping",
+                        job.get("name", job["id"]),
+                    )
+                    return True
+
             success, output, final_response, error = run_job(
                 job, defer_agent_teardown=_deferred_agents
             )

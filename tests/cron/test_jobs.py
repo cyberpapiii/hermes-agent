@@ -20,6 +20,7 @@ from cron.jobs import (
     mark_job_run,
     advance_next_run,
     claim_dispatch,
+    record_job_preflight_failure,
     heartbeat_run_claim,
     get_due_jobs,
     save_job_output,
@@ -1795,6 +1796,25 @@ class TestClaimDispatch:
             "schedule": {"kind": "once", "run_at": "2026-01-01T00:00:00+00:00"},
             "repeat": {"times": times, "completed": completed},
         }
+
+    def test_preflight_failure_releases_claim_without_consuming_dispatch(self, tmp_cron_dir):
+        job = self._oneshot(times=1, completed=0)
+        original_next = "2026-01-01T00:00:00+00:00"
+        job["next_run_at"] = original_next
+        job["run_claim"] = {"at": original_next, "by": "test"}
+        job["fire_claim"] = {"at": original_next, "by": "chronos"}
+        save_jobs([job])
+
+        assert record_job_preflight_failure("os1", "model drift") is True
+
+        stored = get_job("os1")
+        assert stored is not None
+        assert stored["repeat"]["completed"] == 0
+        assert stored["run_claim"] is None
+        assert stored["fire_claim"] is None
+        assert stored["last_status"] == "error"
+        assert stored["last_error"] == "model drift"
+        assert stored["next_run_at"] > original_next
 
     def test_claim_increments_and_persists(self, tmp_cron_dir):
         save_jobs([self._oneshot(times=1, completed=0)])

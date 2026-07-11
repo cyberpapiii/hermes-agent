@@ -1030,6 +1030,25 @@ def _normalized_inference_axes(job: Dict[str, Any]) -> Tuple[Optional[str], Opti
     )
 
 
+def _normalize_continuation_target(
+    value: Optional[Dict[str, Any]],
+) -> Optional[Dict[str, str]]:
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("continuation_target must be an object")
+    platform = str(value.get("platform") or "").strip().lower()
+    chat_id = str(value.get("chat_id") or "").strip()
+    if not platform or not chat_id:
+        raise ValueError("continuation_target requires platform and chat_id")
+    normalized = {"platform": platform, "chat_id": chat_id}
+    for key in ("thread_id", "user_id"):
+        item = value.get(key)
+        if item is not None and str(item).strip():
+            normalized[key] = str(item).strip()
+    return normalized
+
+
 def create_job(
     prompt: Optional[str],
     schedule: str,
@@ -1048,6 +1067,10 @@ def create_job(
     workdir: Optional[str] = None,
     no_agent: bool = False,
     attach_to_session: Optional[bool] = None,
+    continuation_target: Optional[Dict[str, Any]] = None,
+    parent_job_id: Optional[str] = None,
+    followup_depth: int = 0,
+    followup_key: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Create a new cron job.
@@ -1124,6 +1147,7 @@ def create_job(
     normalized_workdir = _normalize_workdir(workdir)
     normalized_no_agent = bool(no_agent)
     normalized_attach = attach_to_session if isinstance(attach_to_session, bool) else None
+    normalized_continuation = _normalize_continuation_target(continuation_target)
 
     # no_agent jobs are meaningless without a script — the script IS the job.
     # Surface this as a clear ValueError at create time so bad configs never
@@ -1219,12 +1243,28 @@ def create_job(
     # global cron.mirror_delivery config, default off).
     if normalized_attach is not None:
         job["attach_to_session"] = normalized_attach
+    if normalized_continuation is not None:
+        job["continuation_target"] = normalized_continuation
+    if followup_key:
+        job["parent_job_id"] = str(parent_job_id or "").strip() or None
+        job["followup_depth"] = max(0, int(followup_depth))
+        job["followup_key"] = str(followup_key)
 
     with _jobs_lock():
         jobs = load_jobs()
+        if followup_key:
+            for existing in jobs:
+                if existing.get("followup_key") == followup_key:
+                    result = _normalize_job_record(existing)
+                    result["_deduplicated"] = True
+                    return result
         jobs.append(job)
         save_jobs(jobs)
 
+    if followup_key:
+        result = dict(job)
+        result["_deduplicated"] = False
+        return result
     return job
 
 
@@ -1292,6 +1332,12 @@ def update_job(job_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]
     if bad_fields:
         raise ValueError(
             f"Cron job field(s) cannot be updated: {', '.join(sorted(bad_fields))}"
+        )
+
+    updates = dict(updates or {})
+    if "continuation_target" in updates:
+        updates["continuation_target"] = _normalize_continuation_target(
+            updates["continuation_target"]
         )
 
     with _jobs_lock():
@@ -1621,6 +1667,45 @@ def claim_dispatch(job_id: str) -> bool:
             job_id,
         )
         return True
+
+
+def record_job_preflight_failure(
+    job_id: str,
+    error: str,
+    *,
+    retry_delay_seconds: int = 900,
+) -> bool:
+    """Record a side-effect-free preflight failure without consuming a one-shot.
+
+    ``get_due_jobs`` may already have stamped ``run_claim`` and an external
+    provider may have stamped ``fire_claim``. Preflight runs before
+    ``claim_dispatch``, so neither claim represents an executed occurrence and
+    both must be released. A short retry delay avoids waking every scheduler
+    tick while leaving the same one-shot eligible after repair.
+    """
+    with _jobs_lock():
+        jobs = load_jobs()
+        for job in jobs:
+            if job.get("id") != job_id:
+                continue
+            now = _hermes_now()
+            job["last_run_at"] = now.isoformat()
+            job["last_status"] = "error"
+            job["last_error"] = error
+            job["last_delivery_error"] = None
+            job["run_claim"] = None
+            job["fire_claim"] = None
+            if job.get("schedule", {}).get("kind") == "once":
+                job["next_run_at"] = (
+                    now + timedelta(seconds=max(1, retry_delay_seconds))
+                ).isoformat()
+            save_jobs(jobs)
+            return True
+    logger.warning(
+        "record_job_preflight_failure: job_id %s not found, skipping save",
+        job_id,
+    )
+    return False
 
 
 def heartbeat_run_claim(job_id: str, *, expected_owner: str) -> bool:

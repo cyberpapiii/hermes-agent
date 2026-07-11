@@ -79,12 +79,12 @@ class ToolEntry:
     """Metadata for a single registered tool."""
 
     __slots__ = (
-        "name", "toolset", "schema", "handler", "check_fn",
+        "name", "toolset", "schema", "handler", "check_fn", "cache_check_fn",
         "requires_env", "is_async", "description", "emoji",
         "max_result_size_chars", "dynamic_schema_overrides",
     )
 
-    def __init__(self, name, toolset, schema, handler, check_fn,
+    def __init__(self, name, toolset, schema, handler, check_fn, cache_check_fn,
                  requires_env, is_async, description, emoji,
                  max_result_size_chars=None, dynamic_schema_overrides=None):
         self.name = name
@@ -92,6 +92,7 @@ class ToolEntry:
         self.schema = schema
         self.handler = handler
         self.check_fn = check_fn
+        self.cache_check_fn = cache_check_fn
         self.requires_env = requires_env
         self.is_async = is_async
         self.description = description
@@ -197,6 +198,15 @@ def _check_fn_cached(fn: Callable) -> bool:
         return False
 
 
+def _check_entry_available(entry: ToolEntry) -> bool:
+    if entry.cache_check_fn:
+        return _check_fn_cached(entry.check_fn)
+    try:
+        return bool(entry.check_fn())
+    except Exception:
+        return False
+
+
 def invalidate_check_fn_cache() -> None:
     """Drop all cached ``check_fn`` results. Call after config changes that
     affect tool availability (e.g. ``hermes tools enable``)."""
@@ -257,7 +267,7 @@ class ToolRegistry:
             if not entry.check_fn:
                 return True
             if entry.check_fn not in check_results:
-                check_results[entry.check_fn] = _check_fn_cached(entry.check_fn)
+                check_results[entry.check_fn] = _check_entry_available(entry)
             if check_results[entry.check_fn]:
                 return True
         return False
@@ -360,6 +370,7 @@ class ToolRegistry:
         schema: dict,
         handler: Callable,
         check_fn: Callable = None,
+        cache_check_fn: bool = True,
         requires_env: list = None,
         is_async: bool = False,
         description: str = "",
@@ -430,6 +441,7 @@ class ToolRegistry:
                 schema=schema,
                 handler=handler,
                 check_fn=check_fn,
+                cache_check_fn=cache_check_fn,
                 requires_env=requires_env or [],
                 is_async=is_async,
                 description=description or schema.get("description", ""),
@@ -541,7 +553,7 @@ class ToolRegistry:
                 continue
             if entry.check_fn:
                 if entry.check_fn not in check_results:
-                    check_results[entry.check_fn] = _check_fn_cached(entry.check_fn)
+                    check_results[entry.check_fn] = _check_entry_available(entry)
                 if not check_results[entry.check_fn]:
                     if not quiet:
                         logger.debug("Tool %s unavailable (check failed)", name)

@@ -5,6 +5,7 @@ Expose a single compressed action-oriented tool to avoid schema/context bloat.
 Compatibility wrappers remain for direct Python callers and legacy tests.
 """
 
+import hashlib
 import json
 import logging
 import re
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from cron.jobs import (
     AmbiguousJobReference,
+    _normalize_continuation_target,
     claim_job_for_fire,
     create_job,
     get_job,
@@ -677,6 +679,7 @@ def cronjob(
     workdir: Optional[str] = None,
     no_agent: Optional[bool] = None,
     attach_to_session: Optional[bool] = None,
+    continuation_target: Optional[Dict[str, Any]] = None,
     task_id: str = None,
 ) -> str:
     """Unified cron job management tool."""
@@ -750,6 +753,7 @@ def cronjob(
                 workdir=_normalize_optional_job_value(workdir),
                 no_agent=_no_agent,
                 attach_to_session=attach_to_session,
+                continuation_target=continuation_target,
             )
             _notify_provider_jobs_changed_safe()
             _create_message = f"Cron job '{job['name']}' created."
@@ -923,6 +927,10 @@ def cronjob(
                 updates["enabled_toolsets"] = enabled_toolsets or None
             if attach_to_session is not None:
                 updates["attach_to_session"] = bool(attach_to_session)
+            if continuation_target is not None:
+                updates["continuation_target"] = _normalize_continuation_target(
+                    continuation_target
+                )
             if workdir is not None:
                 # Empty string clears the field (restores old behaviour);
                 # otherwise pass raw — update_job() validates / normalizes.
@@ -1085,9 +1093,127 @@ Important safety rule: cron-run sessions should not recursively schedule more cr
                 "type": "boolean",
                 "description": "When True, this job becomes CONTINUABLE: the user can reply to its delivery and the agent has the brief in context instead of asking 'what is that?'. On thread-capable platforms (Telegram topics, Discord/Slack threads) a dedicated thread is opened for the job and its replies; on DM-only platforms (WhatsApp/Signal) the brief is mirrored into the origin DM session. Use this for conversational recurring jobs the user will reply to — daily briefings, reminders that kick off follow-up work. Leave unset for fire-and-forget alerts/watchdogs. Overrides the global cron.mirror_delivery config for this one job. Only the origin chat is touched (never fan-out targets); no effect when deliver='local'."
             },
+            "continuation_target": {
+                "type": "object",
+                "description": "Optional conversation that receives transcript continuity, independent of creator provenance.",
+                "properties": {
+                    "platform": {"type": "string"},
+                    "chat_id": {"type": "string"},
+                    "thread_id": {"type": "string"},
+                    "user_id": {"type": "string"},
+                },
+                "required": ["platform", "chat_id"],
+            },
         },
         "required": ["action"]
     }
+}
+
+
+def schedule_followup(
+    prompt: str,
+    schedule: str,
+    name: Optional[str] = None,
+    deliver: Optional[str] = None,
+    skills: Optional[List[str]] = None,
+) -> str:
+    """Create one deduplicated one-shot child of the active cron job."""
+    from cron.runtime_context import claim_followup_slot, get_parent_job, release_followup_slot
+
+    parent = get_parent_job()
+    if parent is None:
+        return tool_error("schedule_followup requires an active cron parent run", success=False)
+    if int(parent.get("followup_depth") or 0) >= 1:
+        return tool_error("A child follow-up cannot schedule another follow-up", success=False)
+    try:
+        parsed = parse_schedule(schedule)
+    except ValueError as exc:
+        return tool_error(str(exc), success=False)
+    if parsed.get("kind") != "once":
+        return tool_error("schedule_followup only accepts a one-shot ISO timestamp", success=False)
+    if not str(prompt or "").strip():
+        return tool_error("prompt is required", success=False)
+    effective_deliver = _normalize_deliver_param(deliver) or parent.get("deliver")
+    effective_skills = _canonical_skills(skills=skills) or parent.get("skills") or []
+    key_material = json.dumps(
+        {
+            "parent": parent.get("id"),
+            "prompt": str(prompt).strip(),
+            "run_at": parsed.get("run_at"),
+            "name": name,
+            "deliver": effective_deliver,
+            "skills": effective_skills,
+            "provider": parent.get("provider"),
+            "model": parent.get("model"),
+            "base_url": parent.get("base_url"),
+            "origin": parent.get("origin"),
+            "continuation_target": parent.get("continuation_target"),
+            "enabled_toolsets": parent.get("enabled_toolsets"),
+            "workdir": parent.get("workdir"),
+        },
+        sort_keys=True,
+        default=str,
+    ).encode()
+    followup_key = hashlib.sha256(key_material).hexdigest()
+    if not claim_followup_slot():
+        return tool_error("This cron run already scheduled the maximum of 3 follow-ups", success=False)
+    try:
+        child = create_job(
+            prompt=str(prompt).strip(),
+            schedule=schedule,
+            name=name,
+            repeat=1,
+            deliver=effective_deliver,
+            origin=parent.get("origin"),
+            skills=effective_skills,
+            model=parent.get("model"),
+            provider=parent.get("provider"),
+            base_url=parent.get("base_url"),
+            enabled_toolsets=parent.get("enabled_toolsets"),
+            workdir=parent.get("workdir"),
+            attach_to_session=parent.get("attach_to_session"),
+            continuation_target=parent.get("continuation_target"),
+            parent_job_id=parent.get("id"),
+            followup_depth=1,
+            followup_key=followup_key,
+        )
+    except Exception as exc:
+        release_followup_slot()
+        return tool_error(str(exc), success=False)
+    deduplicated = bool(child.pop("_deduplicated", False))
+    if deduplicated:
+        release_followup_slot()
+    else:
+        _notify_provider_jobs_changed_safe()
+    return json.dumps(
+        {
+            "success": True,
+            "job_id": child["id"],
+            "deduplicated": deduplicated,
+            "next_run_at": child.get("next_run_at"),
+        }
+    )
+
+
+SCHEDULE_FOLLOWUP_SCHEMA = {
+    "name": "schedule_followup",
+    "description": (
+        "Schedule one deduplicated one-shot child from an active cron run. "
+        "The child inherits provider/model, provenance, delivery, continuation, "
+        "and workdir. Children cannot schedule grandchildren; each parent run "
+        "may create at most three children."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "prompt": {"type": "string", "description": "Self-contained follow-up task."},
+            "schedule": {"type": "string", "description": "Future ISO timestamp with explicit UTC offset."},
+            "name": {"type": "string"},
+            "deliver": {"type": "string", "description": "Optional override; defaults to parent delivery."},
+            "skills": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["prompt", "schedule"],
+    },
 }
 
 
@@ -1111,6 +1237,12 @@ def check_cronjob_requirements() -> bool:
         or env_var_enabled("HERMES_GATEWAY_SESSION")
         or env_var_enabled("HERMES_EXEC_ASK")
     )
+
+
+def check_followup_requirements() -> bool:
+    from cron.runtime_context import get_parent_job
+
+    return get_parent_job() is not None
 
 
 # --- Registry ---
@@ -1140,8 +1272,26 @@ registry.register(
         enabled_toolsets=args.get("enabled_toolsets"),
         workdir=args.get("workdir"),
         no_agent=args.get("no_agent"),
+        attach_to_session=args.get("attach_to_session"),
+        continuation_target=args.get("continuation_target"),
         task_id=kw.get("task_id"),
     ))(),
     check_fn=check_cronjob_requirements,
     emoji="⏰",
+)
+
+registry.register(
+    name="schedule_followup",
+    toolset="followup",
+    schema=SCHEDULE_FOLLOWUP_SCHEMA,
+    handler=lambda args, **kw: schedule_followup(
+        prompt=args.get("prompt", ""),
+        schedule=args.get("schedule", ""),
+        name=args.get("name"),
+        deliver=args.get("deliver"),
+        skills=args.get("skills"),
+    ),
+    check_fn=check_followup_requirements,
+    cache_check_fn=False,
+    emoji="⏳",
 )

@@ -508,7 +508,12 @@ class TestRoutingIntents:
 
     def test_all_with_no_connected_channels_returns_empty(self, monkeypatch):
         """deliver='all' with nothing connected returns [] — delivery is recorded as failed upstream."""
-        from cron.scheduler import _resolve_delivery_targets
+        from cron.scheduler import _HOME_TARGET_ENV_VARS, _resolve_delivery_targets
+
+        monkeypatch.setattr(
+            "cron.scheduler._iter_home_target_platforms",
+            lambda: iter(_HOME_TARGET_ENV_VARS),
+        )
 
         for var in ("TELEGRAM_HOME_CHANNEL", "DISCORD_HOME_CHANNEL", "SLACK_HOME_CHANNEL",
                     "SIGNAL_HOME_CHANNEL", "MATRIX_HOME_ROOM", "MATTERMOST_HOME_CHANNEL",
@@ -542,7 +547,12 @@ class TestRoutingIntents:
 
     def test_all_token_case_insensitive(self, monkeypatch):
         """'ALL' / 'All' / 'all' are all recognized."""
-        from cron.scheduler import _resolve_delivery_targets
+        from cron.scheduler import _HOME_TARGET_ENV_VARS, _resolve_delivery_targets
+
+        monkeypatch.setattr(
+            "cron.scheduler._iter_home_target_platforms",
+            lambda: iter(_HOME_TARGET_ENV_VARS),
+        )
 
         monkeypatch.setenv("TELEGRAM_HOME_CHANNEL", "-111")
         monkeypatch.setenv("DISCORD_HOME_CHANNEL", "-222")
@@ -2630,8 +2640,7 @@ class TestSilentDelivery:
 
 
 class TestOneShotDispatchClaim:
-    """run_one_job must claim a finite one-shot's dispatch BEFORE run_job so a
-    tick that dies mid-execution can't re-fire it forever (issue #38758)."""
+    """Agent one-shots preflight before claiming, then claim before side effects."""
 
     def _oneshot(self):
         return {
@@ -2643,9 +2652,10 @@ class TestOneShotDispatchClaim:
             "repeat": {"times": 1, "completed": 0},
         }
 
-    def test_claim_runs_before_run_job(self):
+    def test_preflight_then_claim_then_run_job(self):
         order = []
         with patch("cron.scheduler.get_due_jobs", return_value=[self._oneshot()]), \
+             patch("cron.scheduler._preflight_job_runtime", side_effect=lambda _j: order.append("preflight") or (True, "", "", None)), \
              patch("cron.scheduler.claim_dispatch", side_effect=lambda _id: order.append("claim") or True), \
              patch("cron.scheduler.run_job", side_effect=lambda _j, **_kw: order.append("run") or (True, "# out", "ok", None)), \
              patch("cron.scheduler.save_job_output", return_value="/tmp/out.md"), \
@@ -2653,10 +2663,11 @@ class TestOneShotDispatchClaim:
              patch("cron.scheduler.mark_job_run"):
             from cron.scheduler import tick
             tick(verbose=False)
-        assert order == ["claim", "run"]  # claim strictly before side effect
+        assert order == ["preflight", "claim", "run"]
 
     def test_refused_claim_skips_run_job(self):
         with patch("cron.scheduler.get_due_jobs", return_value=[self._oneshot()]), \
+             patch("cron.scheduler._preflight_job_runtime", return_value=(True, "", "", None)), \
              patch("cron.scheduler.claim_dispatch", return_value=False), \
              patch("cron.scheduler.run_job") as run_mock, \
              patch("cron.scheduler.save_job_output"), \
@@ -2667,6 +2678,41 @@ class TestOneShotDispatchClaim:
         run_mock.assert_not_called()
         deliver_mock.assert_not_called()
         mark_mock.assert_not_called()
+
+    def test_preflight_failure_preserves_occurrence(self):
+        with patch("cron.scheduler.get_due_jobs", return_value=[self._oneshot()]), \
+             patch("cron.scheduler._preflight_job_runtime", return_value=(False, "# preflight failed", "", "model drift")), \
+             patch("cron.scheduler.claim_dispatch") as claim_mock, \
+             patch("cron.scheduler.run_job") as run_mock, \
+             patch("cron.scheduler.record_job_preflight_failure") as record_mock, \
+             patch("cron.scheduler.save_job_output", return_value="/tmp/out.md"), \
+             patch("cron.scheduler._deliver_result") as deliver_mock, \
+             patch("cron.scheduler.mark_job_run") as mark_mock:
+            from cron.scheduler import tick
+            tick(verbose=False)
+
+        claim_mock.assert_not_called()
+        run_mock.assert_not_called()
+        mark_mock.assert_not_called()
+        record_mock.assert_called_once_with("monitor-job", "model drift")
+        deliver_mock.assert_called_once()
+
+    def test_no_agent_claims_before_script_without_agent_preflight(self):
+        job = self._oneshot()
+        job.update({"no_agent": True, "script": "watchdog.py"})
+        order = []
+        with patch("cron.scheduler.get_due_jobs", return_value=[job]), \
+             patch("cron.scheduler._preflight_job_runtime") as preflight_mock, \
+             patch("cron.scheduler.claim_dispatch", side_effect=lambda _id: order.append("claim") or True), \
+             patch("cron.scheduler.run_job", side_effect=lambda _j, **_kw: order.append("run") or (True, "# out", "ok", None)), \
+             patch("cron.scheduler.save_job_output", return_value="/tmp/out.md"), \
+             patch("cron.scheduler._deliver_result"), \
+             patch("cron.scheduler.mark_job_run"):
+            from cron.scheduler import tick
+            tick(verbose=False)
+
+        preflight_mock.assert_not_called()
+        assert order == ["claim", "run"]
 
 
 class TestBuildJobPromptSilentHint:
