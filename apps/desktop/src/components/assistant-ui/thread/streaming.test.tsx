@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { useEffect, useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { __resetElapsedTimerRegistryForTests } from '@/components/chat/activity-timer'
 import { $toolDisclosureStates } from '@/store/tool-view'
 
 import { Thread } from '.'
@@ -522,6 +523,37 @@ function RunningReasoningTextHarness() {
   )
 }
 
+function CompletingReasoningHarness() {
+  const [segmentRunning, setSegmentRunning] = useState(true)
+
+  const message = {
+    ...assistantReasoningMessage(' Checking source coverage before answering.', true),
+    content: [
+      {
+        type: 'reasoning',
+        text: ' Checking source coverage before answering.',
+        status: { type: segmentRunning ? 'running' : 'complete' }
+      },
+      ...(!segmentRunning ? [{ type: 'text', text: 'Interim progress.' }] : [])
+    ]
+  } as unknown as ThreadMessage
+
+  const runtime = useExternalStoreRuntime<ThreadMessage>({
+    messages: [message],
+    isRunning: true,
+    onNew: async () => {}
+  })
+
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <button onClick={() => setSegmentRunning(false)} type="button">
+        Complete reasoning
+      </button>
+      <Thread />
+    </AssistantRuntimeProvider>
+  )
+}
+
 function GroupedReasoningHarness() {
   const runtime = useExternalStoreRuntime<ThreadMessage>({
     messages: [assistantMultiReasoningMessage([' First thought.', ' Second thought.'])],
@@ -568,6 +600,7 @@ describe('assistant-ui streaming renderer', () => {
   beforeEach(() => {
     resizeObservers.clear()
     $toolDisclosureStates.set({})
+    __resetElapsedTimerRegistryForTests()
   })
 
   it('renders assistant text incrementally before completion', async () => {
@@ -673,11 +706,48 @@ describe('assistant-ui streaming renderer', () => {
     )
   })
 
+  it('changes a completed live reasoning segment from Thinking to Thought for its elapsed time', async () => {
+    const { container } = render(<CompletingReasoningHarness />)
+    const ui = within(container)
+
+    expect(ui.getByRole('button', { name: /^thinking/i }).getAttribute('aria-expanded')).toBe('true')
+
+    fireEvent.click(ui.getByRole('button', { name: 'Complete reasoning' }))
+
+    const thought = await ui.findByRole('button', { name: /^thought for \d+s$/i })
+    expect(thought.getAttribute('aria-expanded')).toBe('false')
+    expect(ui.queryByRole('button', { name: /^worked/i })).toBeNull()
+  })
+
+  it('starts a later reasoning segment at zero instead of inheriting an earlier segment timer', () => {
+    let now = 1_000
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now)
+
+    try {
+      const firstMessage = {
+        ...assistantReasoningMessage(' First thought.', true),
+        id: 'assistant-reasoning-separated-1'
+      } as ThreadMessage
+
+      const first = render(<RunningMessageHarness message={firstMessage} />)
+      now = 6_000
+      first.unmount()
+
+      const { container } = render(<RunningMessageHarness message={assistantSeparatedReasoningMessage()} />)
+
+      const disclosures = container.querySelectorAll('[data-slot="aui_thinking-disclosure"]')
+      expect(disclosures.length).toBe(2)
+      expect(disclosures[1]?.textContent).toContain('Thinking0s')
+    } finally {
+      nowSpy.mockRestore()
+    }
+  })
+
   it('renders reasoning text without a leading token space', () => {
     const { container } = render(<ReasoningHarness />)
     const ui = within(container)
 
-    fireEvent.click(ui.getByRole('button', { name: /worked/i }))
+    fireEvent.click(ui.getByRole('button', { name: /^thought$/i }))
 
     expect(container.querySelector('[data-slot="aui_reasoning-text"]')?.textContent).toBe(
       'The user is asking what this file is.'
@@ -711,12 +781,12 @@ describe('assistant-ui streaming renderer', () => {
 
     fireEvent.click(worked)
 
-    const thinking = ui.getByRole('button', { name: /thinking/i })
-    expect(thinking.getAttribute('aria-expanded')).toBe('false')
+    const thought = ui.getByRole('button', { name: /^thought$/i })
+    expect(thought.getAttribute('aria-expanded')).toBe('false')
     expect(container.querySelector('[data-slot="aui_reasoning-text"]')).toBeNull()
     expect(ui.getByRole('button', { name: /read example\.ts/i })).toBeTruthy()
 
-    fireEvent.click(thinking)
+    fireEvent.click(thought)
 
     expect(container.querySelector('[data-slot="aui_reasoning-text"]')?.textContent).toBe(
       'I should inspect the file first.'
@@ -779,9 +849,13 @@ describe('assistant-ui streaming renderer', () => {
 
   it('does not reopen an earlier completed thinking group when a later group is running', () => {
     const { container } = render(<RunningMessageHarness message={assistantSeparatedReasoningMessage()} />)
+    const ui = within(container)
 
     const disclosures = container.querySelectorAll('[data-slot="aui_thinking-disclosure"]')
     expect(disclosures.length).toBe(2)
+    expect(ui.getByRole('button', { name: /^thought$/i })).toBeTruthy()
+    expect(ui.getByRole('button', { name: /^thinking/i })).toBeTruthy()
+    expect(ui.queryByRole('button', { name: /worked/i })).toBeNull()
 
     expect(disclosures[0].querySelector('button')?.getAttribute('aria-expanded')).toBe('false')
     expect(disclosures[1].querySelector('button')?.getAttribute('aria-expanded')).toBe('true')

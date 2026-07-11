@@ -4,7 +4,13 @@ import { useEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { getSessionMessages, type SessionInfo } from '@/hermes'
+import { reasoningPart, textPart } from '@/lib/chat-messages'
 import { createClientSessionState } from '@/lib/chat-runtime'
+import {
+  __resetInflightTranscriptCacheForTests,
+  checkpointInflightTranscript,
+  flushInflightTranscriptCheckpoints
+} from '@/lib/inflight-transcript-cache'
 import { $activeGatewayProfile, $newChatProfile } from '@/store/profile'
 import {
   $activeSessionId,
@@ -173,30 +179,62 @@ function ResumeHarness({
   onReady,
   requestGateway,
   runtimeIdByStoredSessionIdRef,
-  sessionStateByRuntimeIdRef
+  sessionStateByRuntimeIdRef,
+  trackStateUpdates = false
 }: {
   onReady: (resume: (storedSessionId: string, replaceRoute?: boolean) => Promise<unknown>) => void
   requestGateway: <T>(method: string, params?: Record<string, unknown>) => Promise<T>
   runtimeIdByStoredSessionIdRef?: MutableRefObject<Map<string, string>>
   sessionStateByRuntimeIdRef?: MutableRefObject<Map<string, ClientSessionState>>
+  trackStateUpdates?: boolean
 }) {
   const ref = <T,>(value: T): MutableRefObject<T> => ({ current: value })
+  const runtimeIds = runtimeIdByStoredSessionIdRef ?? ref(new Map<string, string>())
+  const sessionStates = sessionStateByRuntimeIdRef ?? ref(new Map<string, ClientSessionState>())
+
+  const ensureState = (sessionId: string, storedSessionId?: string | null) => {
+    const existing = sessionStates.current.get(sessionId)
+
+    if (existing) {
+      if (storedSessionId !== undefined) {
+        existing.storedSessionId = storedSessionId
+      }
+
+      return existing
+    }
+
+    const created = createClientSessionState(storedSessionId ?? null)
+    sessionStates.current.set(sessionId, created)
+
+    return created
+  }
 
   const actions = useSessionActions({
     activeSessionId: null,
     activeSessionIdRef: ref<string | null>(null),
     busyRef: ref(false),
     creatingSessionRef: ref(false),
-    ensureSessionState: () => ({}) as ClientSessionState,
+    ensureSessionState: trackStateUpdates ? ensureState : () => ({}) as ClientSessionState,
     getRouteToken: () => 'token',
     navigate: vi.fn() as never,
     requestGateway,
-    runtimeIdByStoredSessionIdRef: runtimeIdByStoredSessionIdRef ?? ref(new Map<string, string>()),
+    runtimeIdByStoredSessionIdRef: runtimeIds,
     selectedStoredSessionId: null,
     selectedStoredSessionIdRef: ref<string | null>(null),
-    sessionStateByRuntimeIdRef: sessionStateByRuntimeIdRef ?? ref(new Map<string, ClientSessionState>()),
+    sessionStateByRuntimeIdRef: sessionStates,
     syncSessionStateToView: vi.fn(),
-    updateSessionState: (_sessionId, updater) => updater({} as ClientSessionState)
+    updateSessionState: trackStateUpdates
+      ? (sessionId, updater, storedSessionId) => {
+          const next = updater({ ...ensureState(sessionId, storedSessionId) })
+          sessionStates.current.set(sessionId, next)
+
+          if (next.storedSessionId) {
+            runtimeIds.current.set(next.storedSessionId, sessionId)
+          }
+
+          return next
+        }
+      : (_sessionId, updater) => updater({} as ClientSessionState)
   })
 
   useEffect(() => {
@@ -213,6 +251,8 @@ describe('resumeSession failure recovery', () => {
     setResumeFailedSessionId(null)
     setMessages([])
     setSessions([])
+    __resetInflightTranscriptCacheForTests()
+    window.localStorage.clear()
     vi.restoreAllMocks()
   })
 
@@ -221,6 +261,7 @@ describe('resumeSession failure recovery', () => {
     options: {
       runtimeIdByStoredSessionIdRef?: MutableRefObject<Map<string, string>>
       sessionStateByRuntimeIdRef?: MutableRefObject<Map<string, ClientSessionState>>
+      trackStateUpdates?: boolean
     } = {}
   ): Promise<void> {
     let resume: ((storedSessionId: string, replaceRoute?: boolean) => Promise<unknown>) | null = null
@@ -336,6 +377,83 @@ describe('resumeSession failure recovery', () => {
     expect(resumeParams).not.toHaveProperty('lazy')
     expect(resumeParams).not.toHaveProperty('eager_build')
     expect(resumeParams).toMatchObject({ source: 'desktop' })
+  })
+
+  it('preserves checkpoint history and events received during the resume race', async () => {
+    checkpointInflightTranscript('stored-1', [
+      { id: 'checkpoint-user', parts: [textPart('current request')], role: 'user' },
+      {
+        id: 'checkpoint-stream',
+        parts: [reasoningPart('Plan before reload.'), textPart('Before reload. ')],
+        pending: true,
+        role: 'assistant'
+      }
+    ])
+    flushInflightTranscriptCheckpoints()
+
+    const raceState = createClientSessionState(null, [
+      {
+        id: 'race-stream',
+        parts: [
+          {
+            type: 'tool-call',
+            toolCallId: 'race-tool',
+            toolName: 'search',
+            args: { query: 'Hermes' },
+            argsText: '{"query":"Hermes"}'
+          },
+          textPart('After reconnect.')
+        ],
+        pending: true,
+        role: 'assistant'
+      }
+    ])
+
+    raceState.busy = true
+
+    const sessionStateByRuntimeIdRef: MutableRefObject<Map<string, ClientSessionState>> = {
+      current: new Map([['runtime-1', raceState]])
+    }
+
+    const requestGateway = vi.fn(async (method: string, params?: Record<string, unknown>) => {
+      if (method === 'session.resume') {
+        return {
+          session_id: 'runtime-1',
+          resumed: params?.session_id,
+          messages: [],
+          info: {},
+          inflight: {
+            assistant: 'Before reload. After reconnect.',
+            streaming: true,
+            user: 'current request'
+          },
+          running: true,
+          status: 'working'
+        } as never
+      }
+
+      return {} as never
+    })
+
+    vi.mocked(getSessionMessages).mockResolvedValue({
+      messages: [{ content: 'current request', role: 'user', timestamp: 1 }],
+      session_id: 'stored-1'
+    } as never)
+
+    await runResume(requestGateway, { sessionStateByRuntimeIdRef, trackStateUpdates: true })
+
+    const restored = sessionStateByRuntimeIdRef.current.get('runtime-1')
+
+    expect(restored?.busy).toBe(true)
+    expect(restored?.streamId).toBe('checkpoint-stream')
+    expect(restored?.messages).toHaveLength(2)
+    expect(restored?.messages.at(-1)?.parts.map(part => part.type)).toEqual([
+      'reasoning',
+      'text',
+      'tool-call',
+      'text'
+    ])
+    expect(restored?.messages.at(-1)?.parts.at(-1)).toEqual({ type: 'text', text: 'After reconnect.' })
   })
 
   it('arms the failure latch when resume succeeds with an empty transcript for a non-empty stored session', async () => {
@@ -592,5 +710,57 @@ describe('resumeSession warm-cache mapping integrity', () => {
     expect(methods).not.toContain('session.resume')
     expect(runtimeIdByStoredSessionIdRef.current.get('stored-A')).toBe('rt-A')
     expect($currentUsage.get()).toMatchObject({ context_percent: 37, input: 12, output: 4, total: 16 })
+  })
+
+  it('forces session.resume for a busy warm cache so reconnect rebinds event delivery', async () => {
+    const runtimeIdByStoredSessionIdRef: MutableRefObject<Map<string, string>> = {
+      current: new Map([['stored-A', 'rt-A']])
+    }
+
+    const active = clientState('stored-A')
+    active.busy = true
+    active.messages = [
+      { id: 'user-live', parts: [textPart('keep working')], role: 'user' },
+      { id: 'assistant-live', parts: [reasoningPart('Before reconnect.')], pending: true, role: 'assistant' }
+    ]
+
+    const sessionStateByRuntimeIdRef: MutableRefObject<Map<string, ClientSessionState>> = {
+      current: new Map([['rt-A', active]])
+    }
+
+    const requestGateway = vi.fn(async (method: string, params?: Record<string, unknown>) => {
+      if (method === 'session.resume') {
+        return {
+          session_id: 'rt-A',
+          resumed: params?.session_id,
+          messages: [],
+          info: {},
+          inflight: { assistant: '', streaming: true, user: 'keep working' },
+          running: true,
+          status: 'working'
+        } as never
+      }
+
+      return {} as never
+    })
+
+    vi.mocked(getSessionMessages).mockResolvedValue({
+      messages: [{ content: 'keep working', role: 'user', timestamp: 1 }],
+      session_id: 'stored-A'
+    } as never)
+
+    let resume: ((storedSessionId: string, replaceRoute?: boolean) => Promise<unknown>) | null = null
+    render(
+      <ResumeHarness
+        onReady={r => (resume = r)}
+        requestGateway={requestGateway}
+        runtimeIdByStoredSessionIdRef={runtimeIdByStoredSessionIdRef}
+        sessionStateByRuntimeIdRef={sessionStateByRuntimeIdRef}
+      />
+    )
+    await waitFor(() => expect(resume).not.toBeNull())
+    await resume!('stored-A', true)
+
+    expect(requestGateway.mock.calls.map(([method]) => method)).toContain('session.resume')
   })
 })

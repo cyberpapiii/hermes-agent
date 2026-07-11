@@ -143,6 +143,20 @@ describe('useMessageStream turn-end todo cleanup', () => {
     ])
   })
 
+  it('flushes queued stream deltas before the page unloads', async () => {
+    await mountStream()
+
+    act(() => {
+      handleEvent!({ session_id: SID, type: 'message.start' })
+      handleEvent!({ payload: { text: 'Last text before reload.' }, session_id: SID, type: 'message.delta' })
+      window.dispatchEvent(new Event('pagehide'))
+    })
+
+    expect(sessionStates.get(SID)?.messages[0]?.parts).toEqual([
+      { text: 'Last text before reload.', type: 'text' }
+    ])
+  })
+
   it('applies usage only for the active session', async () => {
     await mountStream()
 

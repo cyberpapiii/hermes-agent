@@ -385,11 +385,21 @@ export interface SessionMessagesResponse {
 }
 
 export interface SessionResumeResponse {
+  inflight?: null | SessionInflightTurn
   info?: SessionRuntimeInfo
   message_count: number
   messages: SessionMessage[]
   resumed: string
+  running?: boolean
   session_id: string
+  started_at?: number
+  status?: 'idle' | 'starting' | 'streaming' | 'waiting' | 'working'
+}
+
+export interface SessionInflightTurn {
+  assistant?: string
+  streaming?: boolean
+  user?: string
 }
 
 export interface SessionRuntimeInfo {

@@ -88,18 +88,28 @@ describe('clearActiveSessionTodos (turn-end cleanup)', () => {
 })
 
 describe('todosForHydration (stale-active guard on restore)', () => {
-  it('does not restore an active list (stale after a completed turn)', () => {
+  it('does not restore an active list after a completed turn', () => {
     expect(todosForHydration([todo('a', 'completed'), todo('b', 'in_progress')])).toBeNull()
     expect(todosForHydration([todo('a', 'pending')])).toBeNull()
+    expect(todosForHydration([todo('a', 'pending')], { turnActive: false })).toBeNull()
+  })
+
+  it('restores an active list when the turn is still running (refresh mid-turn)', () => {
+    const active = [todo('a', 'completed'), todo('b', 'in_progress')]
+
+    expect(todosForHydration(active, { turnActive: true })).toEqual(active)
+    expect(todosForHydration([todo('a', 'pending')], { turnActive: true })).toEqual([todo('a', 'pending')])
   })
 
   it('restores a finished list so its linger shows the final checkmarks', () => {
     const finished = [todo('a', 'completed'), todo('b', 'cancelled')]
 
     expect(todosForHydration(finished)).toEqual(finished)
+    expect(todosForHydration(finished, { turnActive: true })).toEqual(finished)
   })
 
   it('returns null when there is nothing stored', () => {
     expect(todosForHydration(null)).toBeNull()
+    expect(todosForHydration(null, { turnActive: true })).toBeNull()
   })
 })

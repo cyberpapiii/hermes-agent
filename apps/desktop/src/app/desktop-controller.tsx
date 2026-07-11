@@ -572,14 +572,10 @@ export function DesktopController() {
             storedSessionId
           )
 
-          // Rehydration runs *after* a turn completes, so an "active" stored
-          // list (last `todo` still pending/in_progress) means the turn ended
-          // without a final update — it's stale, not in-flight. Re-seeding it
-          // would re-pin "Tasks N/M" above the composer and undo the turn-end
-          // clear (and survive restarts, since it's read back from history).
-          // todosForHydration restores only a *finished* list (its short linger
-          // shows the last checkmark); anything still active is dropped.
-          const restored = todosForHydration(latestSessionTodos(messages))
+          // Post-turn rehydration: finished lists linger briefly; active lists
+          // are stale (turn ended without a final `todo` update) and must drop.
+          // Mid-turn restore lives on session.resume (turnActive: true) instead.
+          const restored = todosForHydration(latestSessionTodos(messages), { turnActive: false })
 
           if (restored) {
             setSessionTodos(runtimeSessionId, restored)

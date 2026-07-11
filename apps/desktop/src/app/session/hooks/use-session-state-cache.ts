@@ -4,6 +4,11 @@ import { type MutableRefObject, useCallback, useEffect, useRef } from 'react'
 import type { ChatMessage } from '@/lib/chat-messages'
 import { preserveLocalAssistantErrors } from '@/lib/chat-messages'
 import { createClientSessionState } from '@/lib/chat-runtime'
+import {
+  checkpointInflightTranscript,
+  clearInflightTranscriptCheckpoint,
+  flushInflightTranscriptCheckpoints
+} from '@/lib/inflight-transcript-cache'
 import { setMutableRef } from '@/lib/mutable-ref'
 import {
   $busy,
@@ -242,6 +247,19 @@ export function useSessionStateCache({
     []
   )
 
+  useEffect(() => {
+    const flush = () => flushInflightTranscriptCheckpoints()
+
+    window.addEventListener('pagehide', flush)
+    window.addEventListener('beforeunload', flush)
+
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('beforeunload', flush)
+      flush()
+    }
+  }, [])
+
   const updateSessionState = useCallback(
     (
       sessionId: string,
@@ -251,6 +269,12 @@ export function useSessionStateCache({
       const previous = ensureSessionState(sessionId, storedSessionId)
       const next = updater({ ...previous, messages: previous.messages })
       sessionStateByRuntimeIdRef.current.set(sessionId, next)
+
+      if (next.busy) {
+        checkpointInflightTranscript(next.storedSessionId, next.messages)
+      } else {
+        clearInflightTranscriptCheckpoint(next.storedSessionId)
+      }
 
       if (previous.storedSessionId !== next.storedSessionId || !next.busy) {
         setSessionWorking(previous.storedSessionId, false)

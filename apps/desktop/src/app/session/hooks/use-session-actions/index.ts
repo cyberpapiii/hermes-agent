@@ -5,7 +5,15 @@ import type { NavigateFunction } from 'react-router-dom'
 import { deleteSession, getSessionMessages, setSessionArchived } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { preserveLocalAssistantErrors, toChatMessages } from '@/lib/chat-messages'
+import { readInflightTranscriptCheckpoint } from '@/lib/inflight-transcript-cache'
+import {
+  isResumeTurnActive,
+  mergeReconnectRaceMessages,
+  mergeRecoveredTurnMessages,
+  mergeResumeInflightMessages
+} from '@/lib/resume-inflight'
 import { mergeUsageForActiveSession, replaceUsageForSession, seedUsageFromStoredTokens } from '@/lib/session-usage'
+import { latestSessionTodos } from '@/lib/todos'
 import { setSessionYolo } from '@/lib/yolo-session'
 import { clearQueuedPrompts } from '@/store/composer-queue'
 import { $pinnedSessionIds } from '@/store/layout'
@@ -42,6 +50,7 @@ import {
   workspaceCwdForNewSession
 } from '@/store/session'
 import { broadcastSessionsChanged } from '@/store/session-sync'
+import { clearSessionTodos, setSessionTodos, todosForHydration } from '@/store/todos'
 import { isWatchWindow } from '@/store/windows'
 import type { SessionCreateResponse, SessionResumeResponse, UsageStats } from '@/types/hermes'
 
@@ -358,7 +367,13 @@ export function useSessionActions({
       // purges a cross-wired mapping before we trust the fast-path.
       const warmHit = takeWarmCache()
 
-      if (warmHit) {
+      // A busy cache proves only that the renderer remembers the turn; it does
+      // not prove the new WebSocket owns that live session's transport. After
+      // reconnect, session.resume is what rebinds event delivery, so only IDLE
+      // cache hits may take this shortcut. Keep a busy state in the map until
+      // resume lands: with the same runtime id it is our richest race snapshot;
+      // a reminted id is reconciled from the durable checkpoint instead.
+      if (warmHit && !warmHit.state.busy) {
         const cachedRuntimeId = warmHit.runtimeId
         const cachedState = warmHit.state
 
@@ -475,7 +490,11 @@ export function useSessionActions({
             if (isCurrentResume()) {
               localSnapshot = preserveLocalAssistantErrors(toChatMessages(storedMessages.messages), $messages.get())
 
-              if (!chatMessageArraysEquivalent($messages.get(), localSnapshot)) {
+              // During a live reconnect, keep the richer active view painted
+              // until session.resume rebinds and performs the monotonic merge.
+              // Publishing the stored-only prefetch here causes a visible
+              // flash where all current reasoning/tools disappear.
+              if (!warmHit?.state.busy && !chatMessageArraysEquivalent($messages.get(), localSnapshot)) {
                 setMessages(localSnapshot)
               }
             }
@@ -532,19 +551,61 @@ export function useSessionActions({
 
         patchSessionWorkspace(storedSessionId, runtimeInfo?.cwd)
 
-        resumedRunning = Boolean((resumed as { running?: boolean }).running)
+        resumedRunning = isResumeTurnActive(resumed)
+
+        const checkpoint = resumedRunning
+          ? readInflightTranscriptCheckpoint(storedSessionId, resumed.inflight?.user)
+          : null
+
+        const recoveredMessages = checkpoint
+          ? mergeRecoveredTurnMessages(messagesForView, checkpoint.messages)
+          : messagesForView
 
         updateSessionState(
           resumed.session_id,
-          state => ({
-            ...state,
-            ...(runtimeInfo ?? {}),
-            messages: messagesForView,
-            busy: resumedRunning,
-            awaitingResponse: resumedRunning
-          }),
+          state => {
+            // session.resume rebinds the transport before this callback runs.
+            // Any events received in that window are newer than both REST and
+            // the checkpoint. Merge their structured chronology first, then
+            // use the official plain-text inflight snapshot only to fill any
+            // missing text suffix.
+            const raceMerged = resumedRunning
+              ? mergeReconnectRaceMessages(recoveredMessages, state.messages)
+              : recoveredMessages
+
+            const mergedInflight = mergeResumeInflightMessages(
+              raceMerged,
+              resumedRunning ? resumed.inflight : null
+            )
+
+            return {
+              ...state,
+              ...(runtimeInfo ?? {}),
+              messages: mergedInflight.messages,
+              busy: resumedRunning,
+              awaitingResponse: resumedRunning,
+              streamId: mergedInflight.streamId ?? state.streamId,
+              sawAssistantPayload: mergedInflight.sawAssistantPayload || state.sawAssistantPayload,
+              turnStartedAt: resumedRunning ? (state.turnStartedAt ?? Date.now()) : null
+            }
+          },
           storedSessionId
         )
+
+        // Composer status stack is in-memory only — refresh mid-turn wipes it.
+        // Re-seed from the transcript: keep active lists when the gateway says
+        // the turn is still running; otherwise only finished lists (linger).
+        const restoredState = sessionStateByRuntimeIdRef.current.get(resumed.session_id)
+
+        const restoredTodos = todosForHydration(latestSessionTodos(restoredState?.messages ?? recoveredMessages), {
+          turnActive: resumedRunning
+        })
+
+        if (restoredTodos) {
+          setSessionTodos(resumed.session_id, restoredTodos)
+        } else {
+          clearSessionTodos(resumed.session_id)
+        }
       } catch (err) {
         if (!isCurrentResume()) {
           return

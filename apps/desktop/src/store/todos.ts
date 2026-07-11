@@ -4,27 +4,46 @@ import type { TodoItem } from '@/lib/todos'
 
 /**
  * Live todo list per runtime session, rendered by the composer status stack
- * (the inline transcript panel is gone). Fed from two places:
+ * (the inline transcript panel is gone). Fed from:
  *
  * - live `todo` tool events (use-message-stream)
- * - stored-session hydration (desktop-controller) — but only when the list is
- *   still in flight, so reopening an old chat doesn't pin its finished plan
- *   above the composer forever.
+ * - session.resume when the turn is still running (refresh mid-turn)
+ * - post-turn stored-session hydration — finished lists only (short linger)
  */
 export const $todosBySession = atom<Record<string, TodoItem[]>>({})
 
 export const todoListActive = (todos: readonly TodoItem[]) =>
   todos.some(t => t.status === 'pending' || t.status === 'in_progress')
 
-// Decide which todo list to restore when rehydrating a session from stored
-// history. Rehydration runs *after* a turn completes, so an active list (last
-// item still pending/in_progress) is stale — the turn ended without a final
-// `todo` update — and must NOT be re-pinned (that would undo the turn-end
-// clear and, because it's read back from history, resurrect on restart). Only
-// a finished list is restored, so its short linger shows the last checkmark.
+export type TodosHydrationOptions = {
+  /** True when the gateway reports the session turn is still in flight
+   *  (e.g. desktop refresh mid-run). Active lists are restored only then. */
+  turnActive?: boolean
+}
+
+// Decide which todo list to restore from stored history.
+//
+// - Finished list → always restore (short linger so the last checkmark shows).
+// - Active list + turn still running → restore (refresh mid-turn must not wipe
+//   the Tasks card; later `todo` tool events may not re-fire if the plan is
+//   unchanged while the agent keeps working).
+// - Active list + turn idle → drop. Post-turn rehydration would otherwise
+//   re-pin a stale unfinished plan above the composer forever.
+//
 // Returns null when there's nothing to restore (caller should clear).
-export function todosForHydration(todos: readonly TodoItem[] | null): TodoItem[] | null {
-  return todos && !todoListActive(todos) ? [...todos] : null
+export function todosForHydration(
+  todos: readonly TodoItem[] | null,
+  options: TodosHydrationOptions = {}
+): TodoItem[] | null {
+  if (!todos) {
+    return null
+  }
+
+  if (!todoListActive(todos)) {
+    return [...todos]
+  }
+
+  return options.turnActive ? [...todos] : null
 }
 
 // Once a list finishes (every item completed/cancelled), the final state

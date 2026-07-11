@@ -4,6 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ChatMessage } from '@/lib/chat-messages'
 import {
+  __resetInflightTranscriptCacheForTests,
+  flushInflightTranscriptCheckpoints,
+  readInflightTranscriptCheckpoint
+} from '@/lib/inflight-transcript-cache'
+import {
   $currentFastMode,
   $currentModel,
   $currentProvider,
@@ -67,6 +72,8 @@ describe('useSessionStateCache — per-session turn timer', () => {
     setCurrentReasoningEffort('')
     setCurrentServiceTier('')
     setCurrentFastMode(false)
+    window.localStorage.clear()
+    __resetInflightTranscriptCacheForTests()
   })
 
   afterEach(() => {
@@ -78,6 +85,8 @@ describe('useSessionStateCache — per-session turn timer', () => {
     setCurrentReasoningEffort('')
     setCurrentServiceTier('')
     setCurrentFastMode(false)
+    __resetInflightTranscriptCacheForTests()
+    window.localStorage.clear()
   })
 
   it("keeps a background session's running turn clock and never mirrors it to the view", () => {
@@ -130,6 +139,35 @@ describe('useSessionStateCache — per-session turn timer', () => {
       cache.updateSessionState('fg-runtime', state => ({ ...state, busy: false, turnStartedAt: null }))
     })
     expect($turnStartedAt.get()).toBeNull()
+  })
+
+  it('checkpoints a busy turn and clears it when the turn ends', () => {
+    let cache!: Cache
+    render(<Harness activeSessionId="fg-runtime" onReady={c => (cache = c)} selectedStoredSessionId="fg-stored" />)
+
+    act(() => {
+      cache.updateSessionState(
+        'fg-runtime',
+        state => ({
+          ...state,
+          busy: true,
+          messages: [
+            userMessage('user-live', 'keep this'),
+            { ...assistantText('assistant-live', 'working'), pending: true }
+          ]
+        }),
+        'fg-stored'
+      )
+      flushInflightTranscriptCheckpoints()
+    })
+
+    expect(readInflightTranscriptCheckpoint('fg-stored', 'keep this')?.messages).toHaveLength(2)
+
+    act(() => {
+      cache.updateSessionState('fg-runtime', state => ({ ...state, busy: false }))
+    })
+
+    expect(readInflightTranscriptCheckpoint('fg-stored')).toBeNull()
   })
 
   it('mirrors the focused session model metadata when switching from a cached session', () => {

@@ -253,9 +253,11 @@ export function ComposerStatusStack({ queue, sessionId }: ComposerStatusStackPro
             <div
               className={cn(
                 composerDockCard('top'),
+                // Override shared composer fill — status cards are intentionally darker.
+                'bg-(--composer-status-fill)',
                 'composer-status-card py-0.5',
                 depthFromComposer === 0
-                  ? 'composer-status-card--lip'
+                  ? 'composer-status-card--lip rounded-b-none'
                   : 'max-h-[min(28vh,20rem)] overflow-y-auto',
                 index < sections.length - 1 && '-mb-3'
               )}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { ChatMessage, ChatMessagePart } from './chat-messages'
 import {
@@ -220,6 +220,31 @@ describe('interleaved reasoning/text coalescing', () => {
     expect(parts.map(p => p.type)).toEqual(['reasoning', 'tool-call', 'reasoning'])
     expect((parts[0] as { text: string }).text).toBe('before tool')
     expect((parts[2] as { text: string }).text).toBe('after tool')
+  })
+
+  it('records a distinct first-delta timestamp for each tool-bounded reasoning segment', () => {
+    let now = 1_000
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now)
+
+    try {
+      let parts: ChatMessagePart[] = appendReasoningPart([], 'first ')
+      now = 3_000
+      parts = appendReasoningPart(parts, 'continued')
+      parts = upsertToolPart(parts, { name: 'read_file', tool_id: 'tc-timed' }, 'running')
+      now = 7_000
+      parts = appendReasoningPart(parts, 'second')
+
+      expect((parts[0] as { reasoningStartedAtMs?: number }).reasoningStartedAtMs).toBe(1_000)
+      expect((parts[2] as { reasoningStartedAtMs?: number }).reasoningStartedAtMs).toBe(7_000)
+    } finally {
+      nowSpy.mockRestore()
+    }
+  })
+
+  it('accepts the original event time when a reasoning delta is flushed later', () => {
+    const parts = appendReasoningPart([], 'batched thought', 1_234)
+
+    expect((parts[0] as { reasoningStartedAtMs?: number }).reasoningStartedAtMs).toBe(1_234)
   })
 
   it('keeps late reasoning previews before visible assistant text', () => {

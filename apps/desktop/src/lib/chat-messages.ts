@@ -87,8 +87,12 @@ export function textPart(text: string): ChatMessagePart {
   return { type: 'text', text }
 }
 
-export function reasoningPart(text: string): ChatMessagePart {
-  return { type: 'reasoning', text }
+export function reasoningPart(text: string, reasoningStartedAtMs?: number): ChatMessagePart {
+  return {
+    type: 'reasoning',
+    text,
+    ...(reasoningStartedAtMs !== undefined ? { reasoningStartedAtMs } : {})
+  } as ChatMessagePart
 }
 
 const MEDIA_LINE_RE = /(^|\n)[\t ]*[`"']?MEDIA:\s*(?<line>`[^`\n]+`|"[^"\n]+"|'[^'\n]+'|\S+)[`"']?[\t ]*(\n|$)/g
@@ -205,7 +209,8 @@ const STREAM_PART: Record<'reasoning' | 'text', (text: string) => ChatMessagePar
 function appendStreamPart(
   parts: ChatMessagePart[],
   type: 'reasoning' | 'text',
-  delta: string
+  delta: string,
+  reasoningStartedAtMs?: number
 ): { index: number; parts: ChatMessagePart[] } {
   const next = [...parts]
 
@@ -223,7 +228,9 @@ function appendStreamPart(
     }
   }
 
-  next.push(STREAM_PART[type](delta))
+  next.push(
+    type === 'reasoning' ? reasoningPart(delta, reasoningStartedAtMs ?? Date.now()) : STREAM_PART[type](delta)
+  )
 
   return { index: next.length - 1, parts: next }
 }
@@ -232,12 +239,22 @@ export function appendTextPart(parts: ChatMessagePart[], delta: string): ChatMes
   return appendStreamPart(parts, 'text', delta).parts
 }
 
-export function appendReasoningPart(parts: ChatMessagePart[], delta: string): ChatMessagePart[] {
-  return appendStreamPart(parts, 'reasoning', delta).parts
+export function appendReasoningPart(
+  parts: ChatMessagePart[],
+  delta: string,
+  reasoningStartedAtMs?: number
+): ChatMessagePart[] {
+  return appendStreamPart(parts, 'reasoning', delta, reasoningStartedAtMs).parts
 }
 
 export function replaceReasoningPreviewPart(parts: ChatMessagePart[], text: string): ChatMessagePart[] {
-  return [reasoningPart(text), ...parts.filter(part => part.type !== 'reasoning')]
+  const existingStart = parts.find(
+    (part): part is ChatMessagePart & { reasoningStartedAtMs: number } =>
+      part.type === 'reasoning' &&
+      typeof (part as ChatMessagePart & { reasoningStartedAtMs?: number }).reasoningStartedAtMs === 'number'
+  )?.reasoningStartedAtMs
+
+  return [reasoningPart(text, existingStart ?? Date.now()), ...parts.filter(part => part.type !== 'reasoning')]
 }
 
 export function appendAssistantTextPart(parts: ChatMessagePart[], delta: string): ChatMessagePart[] {

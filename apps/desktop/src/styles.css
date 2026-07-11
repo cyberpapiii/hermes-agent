@@ -1474,18 +1474,18 @@ text-* variant utilities. */ .btn-arc {
 
 [data-slot='composer-root'] {
   --composer-fill: var(--dt-composer-fill, color-mix(in srgb, var(--dt-card) 66%, transparent));
-  --composer-status-fill: color-mix(in srgb, var(--composer-fill) 92%, #000 8%);
+  /* Darker than the composer so the tasks/status deck reads as a distinct lip. */
+  --composer-status-fill: color-mix(in srgb, var(--composer-fill) 78%, #000 22%);
 }
 
 [data-slot='composer-root'][data-thread-scrolled-up] {
   --composer-fill: var(--dt-composer-fill-scrolled, color-mix(in srgb, var(--dt-card) 48%, transparent));
-  --composer-status-fill: color-mix(in srgb, var(--composer-fill) 92%, #000 8%);
+  --composer-status-fill: color-mix(in srgb, var(--composer-fill) 78%, #000 22%);
 }
 
 /* Status stack — lip card overlaps the composer surface for a deck effect; inner
-   padding lifts scroll content above the tucked zone (background only). Lip bottom
-   radius mirrors the composer's top curve so square ears don't peek past rounded
-   corners; tuck depth pulls the lip under the composer fill. */
+   padding lifts scroll content above the tucked zone (background only). Bottom
+   corners stay square so the lip meets the composer flush (no rounded gap). */
 [data-slot='composer-status-stack'] {
   --composer-status-tuck: 1rem;
   --composer-status-clearance: 0.375rem;
@@ -1503,8 +1503,8 @@ text-* variant utilities. */ .btn-arc {
   position: relative;
   margin-bottom: calc(var(--composer-status-tuck) * -1);
   padding-bottom: var(--composer-status-tuck);
-  border-bottom-left-radius: var(--composer-dock-radius);
-  border-bottom-right-radius: var(--composer-dock-radius);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
   box-shadow: none;
   overflow: hidden;
 }

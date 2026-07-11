@@ -2144,6 +2144,8 @@ export const zhHant = defineLocale({
       resumeWhenBackgroundDone: count =>
         count === 1 ? '背景工作完成後將自動繼續' : `${count} 個背景工作完成後將自動繼續`,
       thinking: '思考中',
+      thought: '已思考',
+      thoughtFor: duration => `思考了 ${duration}`,
       worked: '已完成',
       today: time => `今天，${time}`,
       yesterday: time => `昨天，${time}`,

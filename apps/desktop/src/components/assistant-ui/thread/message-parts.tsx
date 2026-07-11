@@ -12,6 +12,7 @@ import {
   type PropsWithChildren,
   type ReactNode,
   useMemo,
+  useRef,
   useState
 } from 'react'
 
@@ -19,7 +20,7 @@ import { ClarifyTool } from '@/components/assistant-ui/clarify-tool'
 import { MarkdownText, MarkdownTextContent } from '@/components/assistant-ui/markdown-text'
 import { AggregatedIndexedToolList, FlatToolGroupSlot, ToolFallback } from '@/components/assistant-ui/tool/fallback'
 import { type IndexedToolPart } from '@/components/assistant-ui/tool/fallback-model'
-import { useElapsedSeconds } from '@/components/chat/activity-timer'
+import { formatElapsed, useElapsedSeconds } from '@/components/chat/activity-timer'
 import { ActivityTimerText } from '@/components/chat/activity-timer-text'
 import { DisclosureRow } from '@/components/chat/disclosure-row'
 import { GeneratedImage } from '@/components/chat/generated-image-result'
@@ -60,6 +61,7 @@ type ThreadMessagePart = {
   argsText?: string
   isError?: boolean
   result?: unknown
+  reasoningStartedAtMs?: number
   status?: { type?: string }
   text?: string
   toolCallId?: string
@@ -297,11 +299,21 @@ function toolStatus(part: ThreadMessagePart): ToolCallMessagePartProps['status']
 
 const ThinkingDisclosure: FC<{
   children: ReactNode | (() => ReactNode)
+  label?: 'thinking' | 'worked'
   messageRunning?: boolean
   pending?: boolean
   persistKey?: string
+  startedAtMs?: number
   timerKey?: string
-}> = ({ children, messageRunning = false, pending = false, persistKey, timerKey }) => {
+}> = ({
+  children,
+  label = 'thinking',
+  messageRunning = false,
+  pending = false,
+  persistKey,
+  startedAtMs,
+  timerKey
+}) => {
   const { t } = useI18n()
   // `null` = no explicit user toggle yet, defer to the streaming default.
   // The default is "auto-open while streaming, auto-collapse when done" so
@@ -309,11 +321,24 @@ const ThinkingDisclosure: FC<{
   // explicit toggle wins from then on.
   const [userOpen, setUserOpen] = useState<boolean | null>(null)
   const persistedOpen = useStore($toolDisclosureOpen(persistKey || ''))
-  const elapsed = useElapsedSeconds(pending, timerKey)
+  const elapsed = useElapsedSeconds(pending, timerKey, startedAtMs)
   const enterRef = useEnterAnimation(messageRunning, timerKey)
+  const wasPending = useRef(pending)
+
+  if (pending) {
+    wasPending.current = true
+  }
 
   const open = userOpen ?? (persistKey ? persistedOpen : undefined) ?? pending
-  const label = pending ? t.assistant.thread.thinking : t.assistant.thread.worked
+
+  const labelText =
+    label === 'worked'
+      ? t.assistant.thread.worked
+      : pending
+        ? t.assistant.thread.thinking
+        : wasPending.current
+          ? t.assistant.thread.thoughtFor(formatElapsed(elapsed))
+          : t.assistant.thread.thought
 
   const toggle = () => {
     const next = !open
@@ -335,7 +360,7 @@ const ThinkingDisclosure: FC<{
               pending && 'shimmer text-foreground/55'
             )}
           >
-            {label}
+            {labelText}
           </span>
           {pending && (
             <ActivityTimerText className="text-caption tabular-nums text-(--ui-text-tertiary)" seconds={elapsed} />
@@ -408,6 +433,15 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
       .some(p => p?.type === 'reasoning' && typeof p.text === 'string' && p.text.trim().length > 0)
   )
 
+  const startedAtMs = useAuiState(s => {
+    const starts = s.message.parts
+      .slice(Math.max(0, startIndex), endIndex + 1)
+      .map(part => (part as ThreadMessagePart).reasoningStartedAtMs)
+      .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+
+    return starts.length ? Math.min(...starts) : undefined
+  })
+
   if (!hasContent) {
     return null
   }
@@ -421,7 +455,12 @@ const ReasoningAccordionGroup: FC<{ children?: ReactNode; endIndex: number; star
   }
 
   return (
-    <ThinkingDisclosure messageRunning={messageRunning} pending={pending} timerKey={`reasoning:${messageId}`}>
+    <ThinkingDisclosure
+      messageRunning={messageRunning}
+      pending={pending}
+      startedAtMs={startedAtMs}
+      timerKey={`reasoning:${messageId}:${startIndex}-${endIndex}`}
+    >
       {children}
     </ThinkingDisclosure>
   )
@@ -460,7 +499,7 @@ const CompletedReasoningDisclosure: FC<{ parts: IndexedThreadMessagePart[] }> = 
     >
       <DisclosureRow onToggle={() => setToolDisclosureOpen(disclosureId, !open)} open={open}>
         <span className="text-tool font-medium leading-(--conversation-line-height) text-(--ui-text-secondary)">
-          {t.assistant.thread.thinking}
+          {t.assistant.thread.thought}
         </span>
       </DisclosureRow>
       {open && (
@@ -484,7 +523,7 @@ const CompletedWorkDisclosure: FC = () => {
   }
 
   return (
-    <ThinkingDisclosure persistKey={`work:${messageId}`} timerKey={`work:${messageId}`}>
+    <ThinkingDisclosure label="worked" persistKey={`work:${messageId}`} timerKey={`work:${messageId}`}>
       {() => (
         <div className="grid min-w-0 max-w-full gap-(--tool-row-gap) overflow-hidden" data-slot="worked-block">
           {displayUnits.map(unit => {

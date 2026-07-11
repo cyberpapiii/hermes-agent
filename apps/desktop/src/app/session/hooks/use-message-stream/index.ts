@@ -20,6 +20,7 @@ import {
   generatedImageEchoSources,
   stripGeneratedImageEchoes
 } from '@/lib/generated-images'
+import { flushInflightTranscriptCheckpoints } from '@/lib/inflight-transcript-cache'
 import { parseTodos } from '@/lib/todos'
 import { dispatchNativeNotification } from '@/store/native-notifications'
 import { broadcastSessionsChanged } from '@/store/session-sync'
@@ -52,6 +53,7 @@ interface MessageStreamOptions {
 interface QueuedStreamDeltas {
   assistant: string
   reasoning: string
+  reasoningStartedAtMs?: number
 }
 
 export function useMessageStream({
@@ -167,8 +169,8 @@ export function useMessageStream({
         if (queued.reasoning) {
           mutateStream(
             id,
-            parts => appendReasoningPart(parts, queued.reasoning),
-            () => [reasoningPart(queued.reasoning)]
+            parts => appendReasoningPart(parts, queued.reasoning, queued.reasoningStartedAtMs),
+            () => [reasoningPart(queued.reasoning, queued.reasoningStartedAtMs)]
           )
         }
       }
@@ -212,12 +214,17 @@ export function useMessageStream({
   }, [flushQueuedDeltas])
 
   const queueDelta = useCallback(
-    (sessionId: string, key: keyof QueuedStreamDeltas, delta: string) => {
+    (sessionId: string, key: 'assistant' | 'reasoning', delta: string) => {
       if (!delta) {
         return
       }
 
       const queued = queuedDeltasRef.current.get(sessionId) ?? { assistant: '', reasoning: '' }
+
+      if (key === 'reasoning' && !queued.reasoning) {
+        queued.reasoningStartedAtMs = Date.now()
+      }
+
       queued[key] += delta
       queuedDeltasRef.current.set(sessionId, queued)
       scheduleDeltaFlush()
@@ -225,8 +232,19 @@ export function useMessageStream({
     [scheduleDeltaFlush]
   )
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const flushBeforeUnload = () => {
+      flushQueuedDeltas()
+      flushInflightTranscriptCheckpoints()
+    }
+
+    window.addEventListener('pagehide', flushBeforeUnload)
+    window.addEventListener('beforeunload', flushBeforeUnload)
+
+    return () => {
+      window.removeEventListener('pagehide', flushBeforeUnload)
+      window.removeEventListener('beforeunload', flushBeforeUnload)
+
       if (flushHandleRef.current !== null && typeof window !== 'undefined') {
         if (typeof window.cancelAnimationFrame === 'function') {
           window.cancelAnimationFrame(flushHandleRef.current)
@@ -236,10 +254,9 @@ export function useMessageStream({
       }
 
       flushHandleRef.current = null
-      flushQueuedDeltas()
-    },
-    [flushQueuedDeltas]
-  )
+      flushBeforeUnload()
+    }
+  }, [flushQueuedDeltas])
 
   const appendAssistantDelta = useCallback(
     (sessionId: string, delta: string) => {
