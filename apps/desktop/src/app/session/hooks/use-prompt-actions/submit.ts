@@ -120,11 +120,11 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
       // redirect the user's text into a different chat (#54527).
       const startingActiveSessionId = activeSessionIdRef.current
       const startingStoredSessionId = selectedStoredSessionIdRef.current
-      const startingRouteToken = getRouteToken()
+      let expectedStoredSessionId = startingStoredSessionId
+      let expectedRouteToken = getRouteToken()
 
       const sessionContextDrifted = (): boolean =>
-        selectedStoredSessionIdRef.current !== startingStoredSessionId ||
-        getRouteToken() !== startingRouteToken
+        selectedStoredSessionIdRef.current !== expectedStoredSessionId || getRouteToken() !== expectedRouteToken
 
       // One submit in flight per session — drop any concurrent re-fire so a
       // stalled turn can't stack the same prompt into multiple real turns.
@@ -281,17 +281,28 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
           return false
         }
 
-        if (sessionContextDrifted()) {
-          return abortForSessionSwitch(sessionId)
-        }
-
         if (!sessionId) {
+          if (sessionContextDrifted()) {
+            return abortForSessionSwitch(sessionId)
+          }
+
           dropOptimistic(null)
           releaseBusy()
           notify({ kind: 'error', title: copy.sessionUnavailable, message: copy.createSessionFailed })
 
           return false
         }
+
+        // Creating the first runtime session intentionally replaces the
+        // new-chat context: createBackendSessionForSend installs the durable
+        // stored id and navigates from `/` to `/:storedId`. Adopt that expected
+        // transition as the pinned context before any later async work. Keeping
+        // the pre-create null id / route here makes a successful create look
+        // exactly like a user-initiated session switch, so the optimistic
+        // message flashes and the composer restores the draft without ever
+        // issuing prompt.submit.
+        expectedStoredSessionId = selectedStoredSessionIdRef.current
+        expectedRouteToken = getRouteToken()
 
         seedOptimistic(sessionId)
       }

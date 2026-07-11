@@ -1321,6 +1321,45 @@ describe('usePromptActions sleep/wake session recovery', () => {
     expect(createBackendSessionForSend).toHaveBeenCalledTimes(1)
     expect(calls).not.toContain('session.resume')
   })
+
+  it('keeps sending after session creation installs the new stored id and route', async () => {
+    const activeSessionIdRef = { current: null as string | null }
+    const selectedStoredSessionIdRef = { current: null as string | null }
+    let routeToken = 'new-chat'
+    const calls: string[] = []
+
+    const createBackendSessionForSend = vi.fn(async () => {
+      activeSessionIdRef.current = RUNTIME_SESSION_ID
+      selectedStoredSessionIdRef.current = STORED_SESSION_ID
+      routeToken = `session:${STORED_SESSION_ID}`
+
+      return RUNTIME_SESSION_ID
+    })
+
+    const requestGateway = vi.fn(async (method: string) => {
+      calls.push(method)
+
+      return {} as never
+    })
+
+    let handle: HarnessHandle | null = null
+    render(
+      <Harness
+        activeSessionId={null}
+        activeSessionIdRef={activeSessionIdRef}
+        createBackendSessionForSend={createBackendSessionForSend}
+        getRouteToken={() => routeToken}
+        onReady={h => (handle = h)}
+        refreshSessions={async () => undefined}
+        requestGateway={requestGateway}
+        selectedStoredSessionIdRef={selectedStoredSessionIdRef}
+        storedSessionId={null}
+      />
+    )
+
+    expect(await handle!.submitText('first message')).toBe(true)
+    expect(calls).toEqual(['prompt.submit'])
+  })
 })
 
 describe('usePromptActions submit session-context isolation (#54527)', () => {
