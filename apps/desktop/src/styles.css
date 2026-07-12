@@ -1288,7 +1288,10 @@ text-* variant utilities. */ .btn-arc {
   ) !important;
 }
 
-[data-slot='composer-surface'] {
+/* Liquid-glass family — composer surface + dock-adjacent floaters.
+   Specular shadow + gradient rim; blur/saturate live on `.liquid-glass-surface`
+   via `composerSurfaceGlass` / `liquidGlassSurface` in composer-dock.ts. */
+:is(.liquid-glass-surface, [data-slot='composer-surface'], .composer-fallback-surface) {
   border-width: 0 !important;
   border-color: transparent !important;
   box-shadow: var(--shadow-composer-surface);
@@ -1298,7 +1301,7 @@ text-* variant utilities. */ .btn-arc {
 }
 
 /* Gradient hairline rim — liquid-glass edge without a flat halo stroke. */
-[data-slot='composer-surface']::after {
+:is(.liquid-glass-surface, [data-slot='composer-surface'], .composer-fallback-surface)::after {
   content: '';
   pointer-events: none;
   position: absolute;
@@ -1328,37 +1331,10 @@ text-* variant utilities. */ .btn-arc {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-slot='composer-surface'],
-  [data-slot='composer-surface']::after {
+  :is(.liquid-glass-surface, [data-slot='composer-surface'], .composer-fallback-surface),
+  :is(.liquid-glass-surface, [data-slot='composer-surface'], .composer-fallback-surface)::after {
     transition-duration: 0.01ms;
   }
-}
-
-.composer-fallback-surface {
-  position: relative;
-  border-width: 0 !important;
-  border-color: transparent !important;
-  box-shadow: var(--shadow-composer-surface);
-}
-
-.composer-fallback-surface::after {
-  content: '';
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  padding: 1px;
-  background: var(--composer-rim-gradient);
-  opacity: 0.82;
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
 }
 
 [data-slot='composer-fade'] {
@@ -1505,8 +1481,13 @@ text-* variant utilities. */ .btn-arc {
   padding-bottom: var(--composer-status-tuck);
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
+  /* Lip tucks under the composer — drop specular + rim so the seam stays flush. */
   box-shadow: none;
   overflow: hidden;
+}
+
+[data-slot='composer-status-card'].composer-status-card--lip::after {
+  content: none;
 }
 
 [data-slot='composer-status-card-body'] {

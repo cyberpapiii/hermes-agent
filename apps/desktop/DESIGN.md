@@ -10,8 +10,8 @@ there's already a primitive for it.
 
 1. **Flat, not boxed.** No card-in-card, no divider borders inside a panel.
    Group with whitespace and a single hairline, never nested rounded boxes.
-2. **Borderless + shadow for elevation.** Overlays float on `shadow-nous` + a
-   `--stroke-nous` hairline, not hard borders.
+2. **Borderless + shadow for elevation.** Pick the elevation rung below — never
+   invent a one-off border+shadow pair.
 3. **One primitive per concern.** One `Button`, one set of control variants,
    one `SearchField`, one `Loader`, one `ErrorState`. Migrate onto them; don't
    fork.
@@ -23,17 +23,47 @@ there's already a primitive for it.
 
 ## Surfaces & elevation
 
-Every overlay / dialog / toast (boot-failure, install, notifications,
-model-picker, onboarding, prompt-overlays, updates, base `Dialog`) uses:
+Three rungs — do not glass everything (PRODUCT.md bans noisy glass panels).
+
+### 1. Liquid-glass (composer family)
+
+Dock-adjacent chat chrome only: composer surface, status/Tasks lip cards,
+completion drawer, attach menu, scroll-to-bottom, approval fallback.
+
+```
+liquidGlassSurface    /* src/components/chat/composer-dock.ts */
+/* → blur/saturate + .liquid-glass-surface specular + gradient rim */
+--shadow-composer-surface + --composer-rim-gradient  /* styles.css */
+```
+
+Tune tokens in `styles.css`; call sites use `liquidGlassSurface` /
+`composerPanelCard` / `composerDockCard` — never copy blur/rim literals.
+Status lip keeps square bottom corners and suppresses rim/shadow at the
+composer seam (`composer-status-card--lip`).
+
+### 2. Soft translucent overlay (quiet menus)
+
+Dropdown / select / context / popover defaults use soft fill + drop shadow
+(no composer rim):
+
+```
+bg-(--overlay-surface) or bg-(--overlay-surface-soft)
+shadow-[var(--shadow-surface-soft)]
+backdrop-blur-md
+```
+
+### 3. Dialog / HUD (`shadow-nous`)
+
+Boot-failure, install, notifications stack chrome, model-picker, onboarding,
+prompt-overlays, updates, base `Dialog`, `floating-hud`:
 
 ```
 shadow-nous           /* downward-weighted, layered contact→ambient falloff */
 border-(--stroke-nous) /* currentColor hairline, theme-adaptive */
 ```
 
-Both are CSS vars in `src/styles.css` — tune in one place, everything inherits.
 Don't add per-overlay `shadow-[…]` or `border-(--ui-stroke-secondary)`
-one-offs; if elevation needs to change, change the token.
+one-offs; if a rung needs to change, change its token/primitive.
 
 ## Stroke & color tokens
 
@@ -178,10 +208,11 @@ Mirrors the repo TS style (see root `AGENTS.md`):
 
 - [ ] Reuse a primitive (`Button`, `SearchField`, `SegmentedControl`,
       `ListRow`, `list-row`, `control-surface`, `Loader`, `ErrorState`, `LogView`) instead of forking one?
-- [ ] Tokens (`--ui-*`, `shadow-nous`, `--stroke-nous`) — zero raw colors /
-      one-off shadows?
+- [ ] Tokens (`--ui-*`, `shadow-nous`, `--stroke-nous`, liquid-glass family) —
+      zero raw colors / one-off shadows?
 - [ ] No `className` overriding a primitive's padding / size / radius / chrome?
-- [ ] Overlay uses `shadow-nous` + `border-(--stroke-nous)`, no hard border?
+- [ ] Elevation rung correct — liquid-glass only for composer family; quiet
+      menus stay soft-surface; dialogs/HUDs use `shadow-nous` + `--stroke-nous`?
 - [ ] Flat — no card-in-card, no gratuitous row dividers?
 - [ ] All four locales updated for any new/changed string?
 - [ ] `cursor-pointer`, focus ring, and `Esc`-to-close behave?

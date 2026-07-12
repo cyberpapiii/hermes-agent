@@ -3,6 +3,7 @@
 import { useStore } from '@nanostores/react'
 import { type FC, useCallback, useEffect, useState } from 'react'
 
+import { liquidGlassSurface } from '@/components/chat/composer-dock'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -78,7 +79,12 @@ export const PendingApprovalFallback: FC = () => {
       data-slot="tool-approval-fallback"
       style={{ bottom: 'calc(var(--composer-measured-height) + var(--status-stack-measured-height) + 0.875rem)' }}
     >
-      <div className="pointer-events-auto rounded-[var(--message-surface-radius)] border-0 bg-(--ui-chat-surface-background) px-3 py-2 shadow-[var(--shadow-message-surface)] backdrop-blur-xl [-webkit-backdrop-filter:blur(1rem)]">
+      <div
+        className={cn(
+          'pointer-events-auto relative rounded-[var(--message-surface-radius)] border-0 bg-(--ui-chat-surface-background) px-3 py-2',
+          liquidGlassSurface
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2 text-sm text-primary">
           <AlertCircle className="size-4 shrink-0" />
           <span className="shrink-0 font-medium">{t.assistant.approval.jumpToApproval}</span>
